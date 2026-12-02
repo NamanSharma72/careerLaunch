@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -61,7 +61,7 @@ export default function StudentSavedOpportunitiesPage() {
   const handleRemoveBookmark = async (opportunityId: string) => {
     try {
       const res = await fetch(`/api/opportunities/${opportunityId}/bookmark`, {
-        method: "POST",
+        method: "DELETE",
       });
       if (res.ok) {
         setSavedItems((prev) => prev.filter((item) => item.opportunity.id !== opportunityId));

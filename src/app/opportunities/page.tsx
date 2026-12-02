@@ -23,8 +23,16 @@ import {
   SlidersHorizontal,
   Code2,
   Target,
+  MessageSquare,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Opportunity } from "@/lib/db";
 import { cn } from "@/lib/utils";
 
@@ -113,6 +121,24 @@ function OpportunitiesExplorerContent() {
   const [selectedDegree, setSelectedDegree] = React.useState(initialDegree);
 
   const [bookmarkedIds, setBookmarkedIds] = React.useState<Set<string>>(new Set());
+
+  // Hydrate bookmarked opportunity IDs from Supabase on mount
+  React.useEffect(() => {
+    let mounted = true;
+    fetch("/api/student/saved", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!mounted || !data?.success || !Array.isArray(data.saved)) return;
+        const ids = new Set<string>(
+          data.saved.map((item: any) => item?.opportunity?.id).filter(Boolean)
+        );
+        setBookmarkedIds(ids);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const requestIdRef = React.useRef(0);
@@ -356,68 +382,74 @@ function OpportunitiesExplorerContent() {
 
         {/* 3. Core 3 Target Dropdowns: Position Type, Graduating Year, Degree Level */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-border">
-          {/* Position Type */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-              <Briefcase className="size-3.5 text-teal-600" />
-              <span>Position Type</span>
-            </label>
-            <div className="relative">
-              <select
-                value={selectedPosition}
-                onChange={(e) => handleFilterChange(setSelectedPosition, e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-border bg-sky-50 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 cursor-pointer font-medium"
-              >
-                {POSITION_TYPES.map((pt) => (
-                  <option key={pt.value} value={pt.value}>
-                    {pt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Graduating Year */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-              <Calendar className="size-3.5 text-teal-600" />
-              <span>Graduating Year</span>
-            </label>
-            <div className="relative">
-              <select
-                value={selectedGradYear}
-                onChange={(e) => handleFilterChange(setSelectedGradYear, e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-border bg-sky-50 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 cursor-pointer font-medium"
-              >
-                {GRADUATION_YEARS.map((gy) => (
-                  <option key={gy.value} value={gy.value}>
-                    {gy.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Degree Level */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-              <GraduationCap className="size-3.5 text-teal-600" />
-              <span>Degree Level</span>
-            </label>
-            <div className="relative">
-              <select
-                value={selectedDegree}
-                onChange={(e) => handleFilterChange(setSelectedDegree, e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-border bg-sky-50 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 cursor-pointer font-medium"
-              >
-                {DEGREE_LEVELS.map((dl) => (
-                  <option key={dl.value} value={dl.value}>
-                    {dl.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+          {[
+            {
+              key: "position",
+              label: "Position Type",
+              icon: Briefcase,
+              value: selectedPosition,
+              setter: setSelectedPosition,
+              options: POSITION_TYPES,
+            },
+            {
+              key: "gradYear",
+              label: "Graduating Year",
+              icon: Calendar,
+              value: selectedGradYear,
+              setter: setSelectedGradYear,
+              options: GRADUATION_YEARS,
+            },
+            {
+              key: "degree",
+              label: "Degree Level",
+              icon: GraduationCap,
+              value: selectedDegree,
+              setter: setSelectedDegree,
+              options: DEGREE_LEVELS,
+            },
+          ].map(({ key, label, icon: Icon, value, setter, options }) => {
+            const isFiltered = value !== "All";
+            return (
+              <div key={key} className="space-y-1.5">
+                <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
+                  <Icon className="size-3.5 text-teal-600" />
+                  <span>{label}</span>
+                </label>
+                <Select
+                  value={value}
+                  onValueChange={(next) => handleFilterChange(setter, next)}
+                >
+                  <SelectTrigger
+                    className={cn(
+                      "w-full h-10 px-3.5 rounded-xl border text-xs font-medium shadow-none transition-all cursor-pointer",
+                      "focus-visible:border-teal-500 focus-visible:ring-2 focus-visible:ring-teal-500/20",
+                      "data-[state=open]:border-teal-500 data-[state=open]:ring-2 data-[state=open]:ring-teal-500/20 data-[state=open]:bg-white",
+                      isFiltered
+                        ? "border-teal-300 bg-teal-50/50 text-teal-950 font-semibold hover:bg-teal-50/80"
+                        : "border-border bg-sky-50/70 text-foreground hover:bg-sky-50"
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent
+                    position="popper"
+                    align="start"
+                    className="w-[var(--radix-select-trigger-width)] rounded-xl border border-border bg-white p-1.5 shadow-lg shadow-slate-900/5"
+                  >
+                    {options.map((opt) => (
+                      <SelectItem
+                        key={opt.value}
+                        value={opt.value}
+                        className="rounded-lg py-2 pl-3 pr-8 text-xs font-medium text-slate-700 cursor-pointer focus:bg-sky-50 focus:text-teal-900 data-[state=checked]:bg-teal-50 data-[state=checked]:text-teal-900 data-[state=checked]:font-semibold"
+                      >
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            );
+          })}
         </div>
 
         {/* 4. Active Filters Tray */}
@@ -653,27 +685,6 @@ function OpportunitiesExplorerContent() {
                     </p>
                   </div>
 
-                  {/* Student Academic Eligibility Tags (Degree & Grad Year) */}
-                  {(oppDegrees.length > 0 || oppYears.length > 0 || typeof enriched?.minCgpa === "number") && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {oppDegrees.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[10px] text-blue-800 font-medium">
-                          🎓 {oppDegrees.slice(0, 3).join(", ")}
-                        </span>
-                      )}
-                      {oppYears.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[10px] text-indigo-800 font-medium">
-                          Class of {oppYears.join(", ")}
-                        </span>
-                      )}
-                      {typeof enriched?.minCgpa === "number" && (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] text-amber-800 font-medium">
-                          Min CGPA: {enriched.minCgpa}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
                   {/* Skills tags - Required vs Preferred */}
                   <div className="space-y-1.5 pt-1">
                     {(opp as any).required_skills?.length > 0 ? (
@@ -759,17 +770,17 @@ function OpportunitiesExplorerContent() {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-                    <div className="flex items-center gap-3">
-                      <span className="font-bold text-foreground">{opp.stipendSalary || "Competitive"}</span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1 text-muted-foreground">
-                        <MapPin className="size-3" />
-                        {opp.location}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pt-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-bold text-foreground whitespace-nowrap shrink-0">{opp.stipendSalary || "Competitive"}</span>
+                      <span className="shrink-0">•</span>
+                      <span className="flex items-center gap-1 text-muted-foreground min-w-0" title={opp.location}>
+                        <MapPin className="size-3 shrink-0" />
+                        <span className="truncate">{opp.location}</span>
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 shrink-0">
                       <span
                         role="button"
                         tabIndex={0}
@@ -785,15 +796,36 @@ function OpportunitiesExplorerContent() {
                             router.push(`/student/skill-gap?opportunityId=${encodeURIComponent(opp.id)}`);
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 hover:bg-teal-100 text-[11px] font-semibold cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 hover:bg-teal-100 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
-                        <Target className="size-3" />
+                        <Target className="size-3 shrink-0" />
                         Skill Gap
                       </span>
 
-                      <span className="text-link font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          router.push(`/student/interview-prep?opportunityId=${encodeURIComponent(opp.id)}`);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            router.push(`/student/interview-prep?opportunityId=${encodeURIComponent(opp.id)}`);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      >
+                        <MessageSquare className="size-3 shrink-0" />
+                        Interview Prep
+                      </span>
+
+                      <span className="text-link font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
                         View Details
-                        <ArrowRight className="size-3.5" />
+                        <ArrowRight className="size-3.5 shrink-0" />
                       </span>
                     </div>
                   </div>

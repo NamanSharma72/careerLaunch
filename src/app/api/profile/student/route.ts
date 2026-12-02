@@ -1,12 +1,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "node:crypto";
 import { readDb, writeDb, StudentProfile } from "@/lib/db";
 import { requireRole, handleAuthError } from "@/lib/auth-guard";
 import { profileService } from "@/lib/services/student/profileService";
 import { extendedProfileService } from "@/lib/services/student/extendedProfileService";
+import { prisma } from "@/lib/prisma";
 
-// GET: Student profile (hydrated from db.json + Prisma profileService/extendedProfileService)
+// GET: Student profile (hydrated from Supabase PostgreSQL + db.json fallback)
 export async function GET(req: NextRequest) {
   try {
     const { user } = await requireRole(["student"], req);
@@ -24,17 +26,36 @@ export async function GET(req: NextRequest) {
         updatedAt: new Date().toISOString(),
       };
       db.studentProfiles.push(profile);
-      writeDb(db);
+      try {
+        writeDb(db);
+      } catch {
+        // ignore read-only FS
+      }
     }
 
-    // Hydrate from canonical profileService & extendedProfileService if fields exist there
+    // Hydrate from Supabase PostgreSQL (canonical profileService, extendedProfileService & Resume)
     try {
-      const [canonProfile, canonSkills, canonProjects, canonExp] = await Promise.all([
-        profileService.getProfile(user.id).catch(() => null),
-        extendedProfileService.getStudentSkills(user.id).catch(() => []),
-        extendedProfileService.getProjects(user.id).catch(() => []),
-        extendedProfileService.getExperiences(user.id).catch(() => []),
-      ]);
+      const [canonProfile, canonSkills, canonProjects, canonExp, rawDbProfile, activeResume] =
+        await Promise.all([
+          profileService.getProfile(user.id).catch(() => null),
+          extendedProfileService.getStudentSkills(user.id).catch(() => []),
+          extendedProfileService.getProjects(user.id).catch(() => []),
+          extendedProfileService.getExperiences(user.id).catch(() => []),
+          (prisma.studentProfile as any).findUnique({ where: { userId: user.id } }).catch(() => null),
+          prisma.resume
+            .findFirst({
+              where: { studentId: user.id },
+              orderBy: { createdAt: "desc" },
+              include: {
+                versions: {
+                  where: { isActive: true },
+                  orderBy: { uploadedAt: "desc" },
+                  take: 1,
+                },
+              },
+            })
+            .catch(() => null),
+        ]);
 
       if (canonProfile) {
         profile = {
@@ -53,6 +74,15 @@ export async function GET(req: NextRequest) {
         };
       }
 
+      if (rawDbProfile) {
+        if (Array.isArray(rawDbProfile.certifications) && rawDbProfile.certifications.length > 0) {
+          profile.certifications = rawDbProfile.certifications;
+        }
+        if (Array.isArray(rawDbProfile.achievements) && rawDbProfile.achievements.length > 0) {
+          profile.achievements = rawDbProfile.achievements;
+        }
+      }
+
       if (canonSkills.length > 0) {
         const existingNames = new Set(
           (profile.skills || []).map((s) => s.name.trim().toLowerCase())
@@ -65,7 +95,10 @@ export async function GET(req: NextRequest) {
             mergedSkills.push({
               id: s.id,
               name: s.name,
-              category: s.category === "soft" || s.category === "non-technical" ? "non-technical" : "technical",
+              category:
+                s.category === "soft" || s.category === "non-technical"
+                  ? "non-technical"
+                  : "technical",
               level: (s.proficiency as any) || "intermediate",
               status: s.verificationState === "VERIFIED" ? "verified" : "self_declared",
             });
@@ -74,7 +107,7 @@ export async function GET(req: NextRequest) {
         profile.skills = mergedSkills;
       }
 
-      if (profile.projects.length === 0 && canonProjects.length > 0) {
+      if (canonProjects.length > 0) {
         profile.projects = canonProjects.map((p) => ({
           id: p.id,
           title: p.title,
@@ -85,7 +118,7 @@ export async function GET(req: NextRequest) {
         }));
       }
 
-      if (profile.experience.length === 0 && canonExp.length > 0) {
+      if (canonExp.length > 0) {
         profile.experience = canonExp.map((e) => ({
           id: e.id,
           role: e.title,
@@ -96,6 +129,18 @@ export async function GET(req: NextRequest) {
           current: e.isCurrent,
           description: e.description || "",
         }));
+      }
+
+      const activeVer = activeResume?.versions?.[0];
+      if (activeVer) {
+        const parsedObj = (activeVer.parsedData as any) || {};
+        profile.resume = {
+          fileName: activeVer.originalFileName,
+          fileSize: activeVer.fileSize,
+          mimeType: activeVer.mimeType,
+          uploadedAt: activeVer.uploadedAt.toISOString(),
+          dataUrl: parsedObj.dataUrl || "",
+        };
       }
     } catch {
       // Fallback to file profile as-is
@@ -116,7 +161,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// PUT: Update student profile (persists to db.json AND syncs to profileService/extendedProfileService)
+// PUT: Update student profile (persists to Supabase PostgreSQL + db.json fallback)
 export async function PUT(req: NextRequest) {
   try {
     const { user } = await requireRole(["student"], req);
@@ -158,6 +203,7 @@ export async function PUT(req: NextRequest) {
       experience,
       certifications,
       achievements,
+      resume,
     } = body;
 
     if (name) {
@@ -187,11 +233,16 @@ export async function PUT(req: NextRequest) {
     if (Array.isArray(experience)) profile.experience = experience;
     if (Array.isArray(certifications)) profile.certifications = certifications;
     if (Array.isArray(achievements)) profile.achievements = achievements;
+    if (resume !== undefined) profile.resume = resume;
 
     profile.updatedAt = now;
-    writeDb(db);
+    try {
+      writeDb(db);
+    } catch {
+      // ignore read-only FS in serverless deployments
+    }
 
-    // Sync to canonical profileService & extendedProfileService so MatchingService sees updates immediately
+    // Sync everything to Supabase PostgreSQL
     try {
       await profileService.updateProfile(user.id, {
         phone: phone ?? undefined,
@@ -200,7 +251,8 @@ export async function PUT(req: NextRequest) {
         college: institution ?? undefined,
         branch: department ?? undefined,
         degree: degree ?? undefined,
-        graduationYear: graduationYear !== undefined && graduationYear !== "" ? Number(graduationYear) : undefined,
+        graduationYear:
+          graduationYear !== undefined && graduationYear !== "" ? Number(graduationYear) : undefined,
         cgpa: cgpa !== undefined && cgpa !== "" ? Number(cgpa) : undefined,
         portfolioUrl: portfolioUrl ?? undefined,
         githubUrl: githubUrl ?? undefined,
@@ -209,6 +261,76 @@ export async function PUT(req: NextRequest) {
         confirmed: true,
       });
 
+      const dbProfile = await (prisma.studentProfile as any)
+        .findUnique({ where: { userId: user.id } })
+        .catch(() => null);
+
+      if (dbProfile) {
+        // Persist certifications & achievements JSON columns on StudentProfile
+        if (Array.isArray(certifications) || Array.isArray(achievements)) {
+          await (prisma.studentProfile as any)
+            .update({
+              where: { id: dbProfile.id },
+              data: {
+                ...(Array.isArray(certifications) ? { certifications } : {}),
+                ...(Array.isArray(achievements) ? { achievements } : {}),
+              },
+            })
+            .catch(() => {});
+        }
+
+        // Sync Projects to Supabase StudentProject table
+        if (Array.isArray(projects)) {
+          await prisma.studentProject
+            .deleteMany({ where: { studentProfileId: dbProfile.id } })
+            .catch(() => {});
+          if (projects.length > 0) {
+            await prisma.studentProject
+              .createMany({
+                data: projects
+                  .filter((p: any) => p?.title?.trim())
+                  .map((p: any) => ({
+                    studentProfileId: dbProfile.id,
+                    title: String(p.title).trim(),
+                    description: p.description || "",
+                    technologies: Array.isArray(p.technologies) ? p.technologies : [],
+                    repoUrl: p.githubUrl || null,
+                    liveUrl: p.deploymentUrl || null,
+                    source: "STUDENT_ENTERED" as any,
+                  })),
+              })
+              .catch(() => {});
+          }
+        }
+
+        // Sync Experience to Supabase StudentExperience table
+        if (Array.isArray(experience)) {
+          await prisma.studentExperience
+            .deleteMany({ where: { studentProfileId: dbProfile.id } })
+            .catch(() => {});
+          if (experience.length > 0) {
+            await prisma.studentExperience
+              .createMany({
+                data: experience
+                  .filter((e: any) => e?.role?.trim() || e?.company?.trim())
+                  .map((e: any) => ({
+                    studentProfileId: dbProfile.id,
+                    title: String(e.role || "Role").trim(),
+                    company: String(e.company || "Company").trim(),
+                    location: e.location || null,
+                    startDate: e.startDate ? new Date(`${e.startDate}-01`) : null,
+                    endDate: e.endDate && !e.current ? new Date(`${e.endDate}-01`) : null,
+                    isCurrent: Boolean(e.current),
+                    description: e.description || null,
+                    source: "STUDENT_ENTERED" as any,
+                  })),
+              })
+              .catch(() => {});
+          }
+        }
+      }
+
+      // Sync Skills to Supabase StudentSkill table
       if (Array.isArray(skills)) {
         const existingSkills = await extendedProfileService.getStudentSkills(user.id).catch(() => []);
         const incomingNames = new Set(skills.map((s: any) => String(s.name || "").trim().toLowerCase()));
@@ -227,7 +349,6 @@ export async function PUT(req: NextRequest) {
             const key = String(s?.name || "").trim().toLowerCase();
             if (!key) return false;
             const existing = existingByName.get(key);
-            // Only upsert if skill is new or proficiency changed
             return !existing || (s.level && existing.proficiency !== s.level);
           })
           .map((s: any) =>
@@ -243,13 +364,70 @@ export async function PUT(req: NextRequest) {
 
         await Promise.all(additions);
       }
+
+      // Sync Resume to Supabase Resume + ResumeVersion tables
+      if (resume !== undefined) {
+        let parentResume = await prisma.resume
+          .findFirst({ where: { studentId: user.id }, orderBy: { createdAt: "desc" } })
+          .catch(() => null);
+
+        if (resume === null) {
+          if (parentResume) {
+            await prisma.resumeVersion
+              .updateMany({
+                where: { resumeId: parentResume.id, isActive: true },
+                data: { isActive: false },
+              })
+              .catch(() => {});
+          }
+        } else if (resume?.fileName) {
+          if (!parentResume) {
+            parentResume = await prisma.resume.create({
+              data: {
+                studentId: user.id,
+                title: "Profile Resume",
+              },
+            });
+          }
+
+          const prevCount = await prisma.resumeVersion.count({
+            where: { resumeId: parentResume.id },
+          });
+
+          await prisma.resumeVersion.updateMany({
+            where: { resumeId: parentResume.id, isActive: true },
+            data: { isActive: false },
+          });
+
+          const checksum = crypto
+            .createHash("sha256")
+            .update(resume.dataUrl || resume.fileName)
+            .digest("hex");
+
+          await prisma.resumeVersion.create({
+            data: {
+              resumeId: parentResume.id,
+              versionNumber: prevCount + 1,
+              originalFileName: String(resume.fileName),
+              mimeType: String(resume.mimeType || "application/pdf"),
+              fileSize: Number(resume.fileSize || 0),
+              storageKey: `profile_${user.id}_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`,
+              checksum,
+              status: "ready",
+              isActive: true,
+              uploadedAt: resume.uploadedAt ? new Date(resume.uploadedAt) : new Date(),
+              parsedAt: new Date(),
+              parsedData: { dataUrl: resume.dataUrl || "" },
+            },
+          });
+        }
+      }
     } catch (syncErr) {
-      console.warn("[profile/student] Canonical sync warning:", syncErr);
+      console.warn("[profile/student] Supabase sync warning:", syncErr);
     }
 
     return NextResponse.json({
       success: true,
-      message: "Student profile updated successfully.",
       profile,
     });
   } catch (error) {

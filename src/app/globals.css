@@ -236,7 +236,10 @@ html {
 }
 
 body {
-  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-950) 100%);
+  background-color: var(--navy-950);
+  background-image: linear-gradient(180deg, var(--navy) 0%, var(--navy-950) 100%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans);
   min-height: 100vh;

@@ -21,136 +21,164 @@ function readDbStore(): any {
   return { bookmarks: [], opportunities: [] };
 }
 
+function formatDeadlineInfo(deadlineVal: Date | string | null | undefined, now: number) {
+  let deadlineAlert: string | null = "Rolling application";
+  let isExpired = false;
+  let deadlineIso: string | null = null;
+
+  if (deadlineVal) {
+    const deadlineTime = new Date(deadlineVal).getTime();
+    if (!isNaN(deadlineTime)) {
+      deadlineIso = new Date(deadlineTime).toISOString();
+      const diffHours = Math.round((deadlineTime - now) / (1000 * 60 * 60));
+      if (diffHours < 0) {
+        isExpired = true;
+        deadlineAlert = "Deadline passed";
+      } else if (diffHours <= 24) {
+        deadlineAlert = "Closes today";
+      } else {
+        const days = Math.ceil(diffHours / 24);
+        deadlineAlert = `Closes in ${days} days`;
+      }
+    }
+  }
+
+  return { deadlineAlert, isExpired, deadlineIso };
+}
+
 /**
  * GET /api/student/saved
- * Retrieves genuine bookmarked/saved opportunities for the authenticated student.
- * Scoped strictly to user.id.
+ * Retrieves bookmarked/saved opportunities for the authenticated student from Supabase PostgreSQL
+ * and merges/backfills any legacy db.json bookmarks so pre-migration saves are never lost.
  */
 export async function GET(req: NextRequest) {
   try {
     const { user } = await requireRole(["student"], req);
     const now = Date.now();
 
-    // Automatically check for expired saved opportunities and notify student
     await checkAndNotifyExpiredOpportunities(user.id).catch(() => {});
 
-    // 1. Check Prisma applications with saved status (authoritative source)
-    let savedFromPrisma: any[] = [];
+    // 1. Query Supabase Bookmark table + Application(status='saved')
+    let prismaBookmarks: any[] = [];
+    let savedApps: any[] = [];
     try {
-      savedFromPrisma = await prisma.application.findMany({
-        where: {
-          userId: user.id,
-          status: "saved",
-        },
-        include: {
-          opportunity: true,
-        },
-        orderBy: { createdAt: "desc" },
-      });
+      [prismaBookmarks, savedApps] = await Promise.all([
+        (prisma as any).bookmark
+          .findMany({
+            where: { userId: user.id },
+            include: { opportunity: true },
+            orderBy: { createdAt: "desc" },
+          })
+          .catch(() => []),
+        prisma.application
+          .findMany({
+            where: { userId: user.id, status: "saved" },
+            include: { opportunity: true },
+            orderBy: { createdAt: "desc" },
+          })
+          .catch(() => []),
+      ]);
     } catch {
-      savedFromPrisma = [];
+      prismaBookmarks = [];
+      savedApps = [];
     }
 
-    if (savedFromPrisma.length > 0) {
-      const saved = savedFromPrisma.map((app) => {
-        const opp = app.opportunity;
-        let deadlineAlert: string | null = "Rolling application";
-        let isExpired = false;
-
-        if (opp?.deadline) {
-          const deadlineTime = new Date(opp.deadline).getTime();
-          const diffHours = Math.round((deadlineTime - now) / (1000 * 60 * 60));
-          if (diffHours < 0) {
-            isExpired = true;
-            deadlineAlert = "Deadline passed";
-          } else if (diffHours <= 24) {
-            deadlineAlert = "Closes today";
-          } else {
-            const days = Math.ceil(diffHours / 24);
-            deadlineAlert = `Closes in ${days} days`;
-          }
-        }
-
-        return {
-          bookmarkId: app.id,
-          savedAt: app.createdAt.toISOString(),
-          opportunity: {
-            id: opp.id,
-            title: opp.title,
-            employer: opp.organizationName,
-            location: opp.location,
-            workplaceType: opp.workMode,
-            status: opp.status,
-            applicationUrl: opp.applicationUrl,
-            deadline: opp.deadline ? opp.deadline.toISOString() : null,
-            deadlineAlert,
-            isExpired,
-          },
-        };
-      });
-
-      return personalizedJsonResponse({
-        success: true,
-        saved,
-      });
-    }
-
-    // 2. Legacy fallback to db.json bookmarks strictly filtered by user.id
+    // 2. One-time migration: only backfill from db.json if user has 0 rows in Supabase Bookmark table
     const db = readDbStore();
-    const userBookmarks = (db.bookmarks || []).filter(
-      (b: any) => b.userId === user.id
-    );
+    const legacyBookmarks = (db.bookmarks || []).filter((b: any) => b.userId === user.id);
 
-    const hydrated = userBookmarks
-      .map((bm: any) => {
+    if (prismaBookmarks.length === 0 && legacyBookmarks.length > 0) {
+      try {
+        await (prisma as any).bookmark.createMany({
+          data: legacyBookmarks.map((b: any) => ({
+            userId: user.id,
+            opportunityId: b.opportunityId,
+          })),
+          skipDuplicates: true,
+        });
+        prismaBookmarks = await (prisma as any).bookmark
+          .findMany({
+            where: { userId: user.id },
+            include: { opportunity: true },
+            orderBy: { createdAt: "desc" },
+          })
+          .catch(() => []);
+      } catch {
+        // Ignore if opportunityId doesn't exist in PostgreSQL Opportunity table
+      }
+    }
+
+    const seenOppIds = new Set<string>();
+    const saved: any[] = [];
+
+    for (const bm of [...prismaBookmarks, ...savedApps]) {
+      const opp = bm.opportunity;
+      if (!opp || seenOppIds.has(opp.id)) continue;
+      seenOppIds.add(opp.id);
+
+      const { deadlineAlert, isExpired, deadlineIso } = formatDeadlineInfo(
+        opp.applicationDeadline || opp.deadline,
+        now
+      );
+
+      const locationStr = opp.locationCity
+        ? `${opp.locationCity}${opp.locationState ? `, ${opp.locationState}` : ""}`
+        : opp.locationCountry || opp.location || "India";
+
+      saved.push({
+        bookmarkId: bm.id,
+        savedAt: bm.createdAt.toISOString(),
+        opportunity: {
+          id: opp.id,
+          title: opp.title,
+          org: opp.organizationName || opp.org || "Company",
+          employer: opp.organizationName || opp.org || "Company",
+          location: locationStr,
+          workMode: opp.workMode,
+          workplaceType: opp.workMode,
+          status: opp.lifecycleStatus === "removed" ? "closed" : opp.lifecycleStatus || "active",
+          applicationUrl: opp.sourceUrl || opp.applicationUrl || "",
+          deadline: deadlineIso,
+          deadlineAlert,
+          isExpired,
+        },
+      });
+    }
+
+    // 3. Fallback to legacy db.json bookmarks only if Supabase Bookmark table had none
+    if (prismaBookmarks.length === 0) {
+      for (const bm of legacyBookmarks) {
+        if (seenOppIds.has(bm.opportunityId)) continue;
         const opp = (db.opportunities || []).find((o: any) => o.id === bm.opportunityId);
-        if (!opp) return null;
+        if (!opp) continue;
+        seenOppIds.add(opp.id);
 
-        let deadlineAlert: string | null = null;
-        let isExpired = false;
+        const { deadlineAlert, isExpired, deadlineIso } = formatDeadlineInfo(opp.deadline, now);
 
-        if (opp.deadline) {
-          const deadlineTime = new Date(opp.deadline).getTime();
-          const diffHours = Math.round((deadlineTime - now) / (1000 * 60 * 60));
-
-          if (diffHours < 0) {
-            isExpired = true;
-            deadlineAlert = "Deadline passed";
-          } else if (diffHours <= 24) {
-            deadlineAlert = "Closes today";
-          } else if (diffHours <= 72) {
-            const days = Math.ceil(diffHours / 24);
-            deadlineAlert = `Closes in ${days} days`;
-          } else {
-            const days = Math.ceil(diffHours / 24);
-            deadlineAlert = `${days} days left`;
-          }
-        } else {
-          deadlineAlert = "Rolling application";
-        }
-
-        return {
+        saved.push({
           bookmarkId: bm.id,
           savedAt: bm.savedAt,
           opportunity: {
             id: opp.id,
             title: opp.title,
-            employer: opp.employer || opp.org || "Employer",
-            location: opp.location,
-            workplaceType: opp.workplaceType || null,
-            status: opp.status || "ACTIVE",
-            applicationUrl: opp.applicationUrl,
-            deadline: opp.deadline || null,
+            org: opp.org || opp.employer || "Company",
+            employer: opp.org || opp.employer || "Company",
+            location: opp.location || "India",
+            workMode: opp.workMode,
+            workplaceType: opp.workMode,
+            status: opp.status || "active",
+            applicationUrl: opp.sourceUrl || opp.applicationUrl || "",
+            deadline: deadlineIso,
             deadlineAlert,
             isExpired,
           },
-        };
-      })
-      .filter(Boolean);
+        });
+      }
+    }
 
     return personalizedJsonResponse({
       success: true,
-      saved: hydrated,
+      saved,
     });
   } catch (error) {
     return handleAuthError(error);

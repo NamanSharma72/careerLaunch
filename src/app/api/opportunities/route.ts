@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
       opportunityType: positionType,
       branches,
       minCgpa,
+      freshnessThresholdHours: 24 * 7,
       page,
       limit,
     });

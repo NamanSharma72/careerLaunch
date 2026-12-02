@@ -129,3 +129,35 @@ A living log of real bugs, architectural bottlenecks, and edge cases encountered
   - Added a `300ms` debounce (`debouncedSearchQuery`) in `src/app/opportunities/page.tsx` that resets `currentPage` to `1`.
   - Added `AbortController` + `requestIdRef` sequence tracking so previous in-flight `fetch` calls are aborted and stale responses/loading states are ignored.
 - **Interview Takeaway:** Live search inputs must always combine **debouncing** (to reduce server load) with **request cancellation (`AbortController`) or sequence IDs** (to prevent out-of-order network race conditions).
+
+---
+
+## 11. Overview Dashboard Showing `Eligible Matches: 0` & Stale Skills Count
+
+- **Symptom:** The Student Overview page (`/student/dashboard`) displayed `0` under **Eligible Matches** even when Recommended Jobs had dozens of matches, and undercounted skills.
+- **Root Cause:**
+  1. `dashboard/page.tsx` read `recRes.value.matches`, while `GET /api/student/recommended` returns `items` and `totalCount`.
+  2. It only queried `/api/student/skills` instead of `/api/profile/student` (missing `studentProfiles.skills`), and used dark-mode `border-white/[0.08]` / `bg-white/[0.02]` classes on a light-themed layout.
+- **How It Was Fixed:**
+  - Updated `src/app/(student)/student/dashboard/page.tsx` to read `totalCount` / `items` from `/api/student/recommended`, use `/api/profile/student` for accurate skill counts, add `cache: "no-store"`, apply light-theme `bg-card border-border` styling, and display **Top Recommended for You** directly on the dashboard.
+- **Interview Takeaway:** Keep API response contracts typed and shared between backend route handlers and frontend consumers so field renames (`matches` → `items`) are caught at compile time by TypeScript.
+
+---
+
+## 12. Explore Opportunities Dropping to 137 Jobs After 24 Hours (Freshness vs. Adzuna 7-Day Sync)
+
+- **Symptom:** Explore Opportunities dropped from `181` to `137` jobs ~24 hours after the last sync (all 44 Adzuna jobs disappeared).
+- **Root Cause:** `backgroundSyncService.ts` syncs Greenhouse every 24 hours and Adzuna every **7 days** (to protect the 25/month free quota), while `GET /api/opportunities` used the default `24h` freshness threshold (`DEFAULT_FRESHNESS_CONFIG.normalPriorityHours`). Once Adzuna's `lastCheckedAt` crossed 24 hours, all 44 Adzuna jobs were filtered out as stale.
+- **How It Was Fixed:**
+  - Passed `freshnessThresholdHours: 24 * 7` (7 days) in `GET /api/opportunities` (`src/app/api/opportunities/route.ts`) so active opportunities remain visible across the full 7-day sync window while background sync continues refreshing them.
+- **Interview Takeaway:** A read-path freshness TTL must never be shorter than the write-path sync interval, otherwise valid records silently vanish between scheduled syncs.
+
+---
+
+## 13. Existing Saved Opportunities Vanishing After Migrating Bookmarks to Supabase
+
+- **Symptom:** After bookmarking 1 new opportunity (saved to Supabase `Bookmark`), the 6 previously saved opportunities stored in `db.json` vanished from **Saved Opportunities**.
+- **Root Cause:** `GET /api/student/saved` had an early-return fallback: `if (prismaBookmarks.length > 0) return ...`, so as soon as 1 bookmark existed in Supabase, the 6 older `db.json` bookmarks were skipped.
+- **How It Was Fixed:**
+  - Updated `GET /api/student/saved` (`src/app/api/student/saved/route.ts`) to backfill any legacy `db.json` bookmarks into Supabase `Bookmark` (`createMany({ skipDuplicates: true })`) and merge both sources deduplicated by `opportunityId`.
+- **Interview Takeaway:** When migrating user data from a legacy store to a primary database, never use an `if (newDb.length > 0) return` shortcut without backfilling or merging legacy records first.

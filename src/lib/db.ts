@@ -125,7 +125,16 @@ export interface StudentProfile {
   experience: ExperienceItem[];
   certifications: CertificationItem[];
   achievements: AchievementItem[];
+  resume?: ProfileResumeData | null;
   updatedAt: string;
+}
+
+export interface ProfileResumeData {
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  uploadedAt: string;
+  dataUrl: string;
 }
 
 export type CareerProfile = StudentProfile;

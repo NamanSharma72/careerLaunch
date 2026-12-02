@@ -359,11 +359,18 @@ function OpportunityDetailContent() {
                 Compare your skills, projects, and academics against this role to see matched skills, missing requirements, and a tailored prep plan.
               </p>
             </div>
-            <Link href={`/student/skill-gap?opportunityId=${encodeURIComponent(id)}`} className="block">
-              <PillButton variant="primary" size="md" className="w-full justify-center font-semibold">
-                Analyze Skill Gap &rarr;
-              </PillButton>
-            </Link>
+            <div className="space-y-2.5">
+              <Link href={`/student/skill-gap?opportunityId=${encodeURIComponent(id)}`} className="block">
+                <PillButton variant="primary" size="md" className="w-full justify-center font-semibold">
+                  Analyze Skill Gap &rarr;
+                </PillButton>
+              </Link>
+              <Link href={`/student/interview-prep?opportunityId=${encodeURIComponent(id)}`} className="block">
+                <PillButton variant="secondary" size="md" className="w-full justify-center font-semibold">
+                  Prep for Interview &rarr;
+                </PillButton>
+              </Link>
+            </div>
           </div>
 
           {/* Source Attribution Panel */}

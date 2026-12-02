@@ -1,4 +1,4 @@
-import { readDb, writeDb, type RateLimitRecord } from "./db";
+import type { RateLimitRecord } from "./db";
 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
@@ -11,13 +11,12 @@ export interface RateLimitResult {
   retryAfterSeconds?: number;
 }
 
-export function checkRateLimit(key: string): RateLimitResult {
-  const db = readDb();
-  if (!db.rateLimits) db.rateLimits = [];
-  const now = Date.now();
+// In-memory store safe for read-only/ephemeral deployment filesystems (e.g. Vercel/containers)
+const RATE_LIMIT_STORE = new Map<string, RateLimitRecord>();
 
-  const recordIndex = db.rateLimits.findIndex((r) => r.key === key);
-  const record: RateLimitRecord | undefined = db.rateLimits[recordIndex];
+export function checkRateLimit(key: string): RateLimitResult {
+  const now = Date.now();
+  const record = RATE_LIMIT_STORE.get(key);
 
   if (!record) {
     return {
@@ -26,7 +25,6 @@ export function checkRateLimit(key: string): RateLimitResult {
     };
   }
 
-  // Check if currently locked
   if (record.lockedUntil && record.lockedUntil > now) {
     const retryAfterSeconds = Math.ceil((record.lockedUntil - now) / 1000);
     return {
@@ -37,11 +35,8 @@ export function checkRateLimit(key: string): RateLimitResult {
     };
   }
 
-  // Check if window has expired
   if (now - record.lastAttempt > WINDOW_MS) {
-    // Reset window
-    db.rateLimits.splice(recordIndex, 1);
-    writeDb(db);
+    RATE_LIMIT_STORE.delete(key);
     return {
       allowed: true,
       remainingAttempts: MAX_ATTEMPTS,
@@ -56,36 +51,31 @@ export function checkRateLimit(key: string): RateLimitResult {
 }
 
 export function recordFailedAttempt(key: string): RateLimitResult {
-  const db = readDb();
-  if (!db.rateLimits) db.rateLimits = [];
   const now = Date.now();
-
-  const recordIndex = db.rateLimits.findIndex((r) => r.key === key);
+  const existing = RATE_LIMIT_STORE.get(key);
   let record: RateLimitRecord;
 
-  if (recordIndex >= 0) {
-    record = db.rateLimits[recordIndex];
-    if (now - record.lastAttempt > WINDOW_MS) {
-      record.attempts = 1;
-      record.lockedUntil = undefined;
+  if (existing) {
+    if (now - existing.lastAttempt > WINDOW_MS) {
+      record = { key, attempts: 1, lastAttempt: now };
     } else {
-      record.attempts += 1;
-      if (record.attempts >= MAX_ATTEMPTS) {
-        record.lockedUntil = now + LOCKOUT_MS;
-      }
+      const attempts = existing.attempts + 1;
+      record = {
+        key,
+        attempts,
+        lastAttempt: now,
+        lockedUntil: attempts >= MAX_ATTEMPTS ? now + LOCKOUT_MS : existing.lockedUntil,
+      };
     }
-    record.lastAttempt = now;
-    db.rateLimits[recordIndex] = record;
   } else {
     record = {
       key,
       attempts: 1,
       lastAttempt: now,
     };
-    db.rateLimits.push(record);
   }
 
-  writeDb(db);
+  RATE_LIMIT_STORE.set(key, record);
 
   if (record.lockedUntil && record.lockedUntil > now) {
     const retryAfterSeconds = Math.ceil((record.lockedUntil - now) / 1000);
@@ -104,8 +94,5 @@ export function recordFailedAttempt(key: string): RateLimitResult {
 }
 
 export function resetRateLimit(key: string): void {
-  const db = readDb();
-  if (!db.rateLimits) db.rateLimits = [];
-  db.rateLimits = db.rateLimits.filter((r) => r.key !== key);
-  writeDb(db);
+  RATE_LIMIT_STORE.delete(key);
 }

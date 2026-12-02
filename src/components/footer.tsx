@@ -92,13 +92,8 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#why-different" className="hover:text-sky transition-colors">
-                  Skill-Gap Guidance
-                </Link>
-              </li>
-              <li>
-                <Link href="/student/resume" className="hover:text-sky transition-colors">
-                  Resume Intelligence
+                <Link href="/student/interview-prep" className="hover:text-sky transition-colors">
+                  Interview Prep
                 </Link>
               </li>
               <li>

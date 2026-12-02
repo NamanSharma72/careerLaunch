@@ -1,28 +1,49 @@
 // src/app/api/auth/logout/route.ts
 export const dynamic = "force-dynamic";
 
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { destroySession, SESSION_COOKIE_NAME } from "@/lib/session";
-import { personalizedJsonResponse } from "@/lib/api/response";
 
-export async function POST() {
+export async function POST(req?: NextRequest) {
   await destroySession();
-  const response = personalizedJsonResponse({
-    success: true,
-    message: "Signed out successfully.",
+  const response = NextResponse.json(
+    {
+      success: true,
+      message: "Signed out successfully.",
+    },
+    {
+      headers: {
+        "Cache-Control": "private, no-store, no-cache, must-revalidate",
+        Vary: "Cookie",
+      },
+    }
+  );
+
+  const proto = req?.headers?.get("x-forwarded-proto");
+  const isSecure =
+    process.env.COOKIE_SECURE === "true"
+      ? true
+      : process.env.COOKIE_SECURE === "false"
+      ? false
+      : proto
+      ? proto.split(",")[0].trim().toLowerCase() === "https"
+      : process.env.NODE_ENV === "production";
+
+  response.cookies.set(SESSION_COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  response.cookies.set("cl_role", "", {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
   });
 
-  // Explicitly wipe cookies on outgoing response object for maximum browser compatibility
-  response.headers.append(
-    "Set-Cookie",
-    `${SESSION_COOKIE_NAME}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; HttpOnly; SameSite=Lax`
-  );
-  response.headers.append(
-    "Set-Cookie",
-    `cl_role=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; HttpOnly; SameSite=Lax`
-  );
-
-  // Instruction to browser to wipe client-side query cache, session storage, and cookies
   response.headers.set("Clear-Site-Data", '"cache", "cookies", "storage"');
   return response;
 }

@@ -21,6 +21,11 @@ import {
   Save,
   ShieldCheck,
   Sparkles,
+  FileText,
+  Upload,
+  Download,
+  RefreshCw,
+  X,
 } from "lucide-react";
 import { PillButton } from "@/components/ui/pill-button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +39,11 @@ import { cn } from "@/lib/utils";
 export default function StudentProfilePage() {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const [uploadingResume, setUploadingResume] = React.useState(false);
+  const [syncingResume, setSyncingResume] = React.useState(false);
   const [isEditing, setIsEditing] = React.useState(false);
+  const [resumePreviewUrl, setResumePreviewUrl] = React.useState<string | null>(null);
+  const resumeInputRef = React.useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = React.useState<{ text: string; type: "success" | "error" } | null>(null);
 
   const [user, setUser] = React.useState<{ id: string; name: string; email: string; avatarUrl?: string } | null>(null);
@@ -180,6 +189,197 @@ export default function StudentProfilePage() {
       ...profile,
       skills: profile.skills.filter((s) => s.id !== skillId),
     });
+  };
+
+  const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !profile) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ text: "Resume file must be 5 MB or smaller.", type: "error" });
+      return;
+    }
+
+    setUploadingResume(true);
+    setFeedback(null);
+
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Failed to read file"));
+        reader.readAsDataURL(file);
+      });
+
+      const resumePayload = {
+        fileName: file.name,
+        fileSize: file.size,
+        mimeType: file.type || "application/pdf",
+        uploadedAt: new Date().toISOString(),
+        dataUrl,
+      };
+
+      const res = await fetch("/api/profile/student", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume: resumePayload }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setProfile(data.profile);
+        setFeedback({ text: `Saved "${file.name}" to your profile.`, type: "success" });
+      } else {
+        setFeedback({ text: data?.error || "Failed to save resume.", type: "error" });
+      }
+    } catch {
+      setFeedback({ text: "Could not upload resume. Please try again.", type: "error" });
+    } finally {
+      setUploadingResume(false);
+    }
+  };
+
+  const handleViewResume = async () => {
+    if (!profile?.resume?.dataUrl) {
+      setFeedback({ text: "Resume preview unavailable. Please re-upload your resume.", type: "error" });
+      return;
+    }
+    try {
+      const res = await fetch(profile.resume.dataUrl);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      setResumePreviewUrl(blobUrl);
+    } catch {
+      setFeedback({ text: "Could not open resume preview.", type: "error" });
+    }
+  };
+
+  const closeResumePreview = () => {
+    if (resumePreviewUrl) {
+      URL.revokeObjectURL(resumePreviewUrl);
+    }
+    setResumePreviewUrl(null);
+  };
+
+  const handleRemoveResume = async () => {
+    if (!profile) return;
+    setUploadingResume(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/profile/student", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume: null }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setProfile(data.profile);
+        setFeedback({ text: "Resume removed from your profile.", type: "success" });
+      }
+    } catch {
+      setFeedback({ text: "Failed to remove resume.", type: "error" });
+    } finally {
+      setUploadingResume(false);
+    }
+  };
+
+  const handleRefillFromResume = async () => {
+    if (!profile?.resume?.dataUrl) return;
+    setSyncingResume(true);
+    setFeedback(null);
+
+    try {
+      const blobRes = await fetch(profile.resume.dataUrl);
+      const blob = await blobRes.blob();
+      const file = new File([blob], profile.resume.fileName, {
+        type: profile.resume.mimeType || "application/pdf",
+      });
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const parseRes = await fetch("/api/onboarding/parse-resume", {
+        method: "POST",
+        body: formData,
+      });
+      const parseData = await parseRes.json();
+
+      if (!parseRes.ok || !parseData.success || !parseData.parsed) {
+        setFeedback({
+          text: parseData?.error || "Could not parse details from this resume.",
+          type: "error",
+        });
+        return;
+      }
+
+      const p = parseData.parsed;
+      const existingSkillKeys = new Set(profile.skills.map((s) => s.name.trim().toLowerCase()));
+      const mergedSkills = [...profile.skills];
+      for (const sName of p.skills || []) {
+        const clean = String(sName || "").trim();
+        if (clean && !existingSkillKeys.has(clean.toLowerCase())) {
+          existingSkillKeys.add(clean.toLowerCase());
+          mergedSkills.push({
+            id: `sk_res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: clean,
+            category: "technical",
+            level: "intermediate",
+            status: "self_declared",
+          });
+        }
+      }
+
+      const existingProjTitles = new Set(profile.projects.map((pr) => pr.title.trim().toLowerCase()));
+      const mergedProjects = [...profile.projects];
+      for (const pr of p.projects || []) {
+        const title = String(pr?.title || "").trim();
+        if (title && !existingProjTitles.has(title.toLowerCase())) {
+          existingProjTitles.add(title.toLowerCase());
+          mergedProjects.push({
+            id: `prj_res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title,
+            description: pr.description || "",
+            technologies: Array.isArray(pr.technologies) ? pr.technologies : [],
+          });
+        }
+      }
+
+      const updatedPayload = {
+        phone: profile.phone || p.phone || undefined,
+        location: profile.location || p.location || undefined,
+        bio: profile.bio || p.bio || undefined,
+        institution: profile.institution || p.college || undefined,
+        degree: profile.degree || p.degree || undefined,
+        department: profile.department || p.branch || undefined,
+        graduationYear: profile.graduationYear || p.graduationYear || undefined,
+        cgpa: profile.cgpa ?? p.cgpa ?? undefined,
+        githubUrl: profile.githubUrl || p.githubUrl || undefined,
+        linkedinUrl: profile.linkedinUrl || p.linkedinUrl || undefined,
+        portfolioUrl: profile.portfolioUrl || p.portfolioUrl || undefined,
+        skills: mergedSkills,
+        projects: mergedProjects,
+      };
+
+      const saveRes = await fetch("/api/profile/student", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedPayload),
+      });
+      const saveData = await saveRes.json();
+      if (saveRes.ok && saveData.success) {
+        setProfile(saveData.profile);
+        setFeedback({
+          text: "Profile updated with details extracted from your resume!",
+          type: "success",
+        });
+      } else {
+        setFeedback({ text: saveData?.error || "Failed to save synced profile.", type: "error" });
+      }
+    } catch {
+      setFeedback({ text: "Error while parsing resume.", type: "error" });
+    } finally {
+      setSyncingResume(false);
+    }
   };
 
   const handleAddProject = () => {
@@ -410,6 +610,180 @@ export default function StudentProfilePage() {
               <CheckCircle2 className="size-4 text-success" />
               <span>All essential telemetry sections completed! Your profile is verified ready.</span>
             </div>
+          )}
+        </div>
+      </div>
+
+      {/* My Resume Card */}
+      {resumePreviewUrl && profile?.resume && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={closeResumePreview}
+        >
+          <div
+            className="w-full max-w-4xl h-[85vh] bg-card border border-border rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 sm:px-6 border-b border-border flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="font-heading font-bold text-sm sm:text-base text-foreground truncate">
+                  {profile.resume.fileName}
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  {Math.max(1, Math.round(profile.resume.fileSize / 1024))} KB
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={resumePreviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground"
+                >
+                  <ExternalLink className="size-3.5" />
+                  Open in Tab
+                </a>
+                <a
+                  href={profile.resume.dataUrl}
+                  download={profile.resume.fileName}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold"
+                >
+                  <Download className="size-3.5" />
+                  Download
+                </a>
+                <button
+                  type="button"
+                  onClick={closeResumePreview}
+                  aria-label="Close resume preview"
+                  className="size-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 bg-slate-100 overflow-hidden">
+              {/pdf|text|plain/i.test(profile.resume.mimeType) || /\.(pdf|txt|md)$/i.test(profile.resume.fileName) ? (
+                <iframe
+                  src={resumePreviewUrl}
+                  title={profile.resume.fileName}
+                  className="w-full h-full border-0"
+                />
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-3">
+                  <FileText className="size-12 text-muted-foreground/60" />
+                  <p className="text-sm font-semibold text-foreground">
+                    In-browser preview is available for PDF and TXT files.
+                  </p>
+                  <p className="text-xs text-muted-foreground max-w-md">
+                    Click <strong>Download</strong> above to open <strong>{profile.resume.fileName}</strong> in Word or your document viewer.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="p-6 rounded-[22px] border border-border bg-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <input
+          ref={resumeInputRef}
+          type="file"
+          accept=".pdf,.docx,.txt,.md"
+          onChange={handleResumeUpload}
+          className="hidden"
+        />
+
+        <div className="flex items-start gap-4">
+          <div className="size-12 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+            <FileText className="size-6" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <h3 className="font-heading font-bold text-base text-foreground">My Resume</h3>
+              {profile?.resume && (
+                <Badge className="bg-teal-50 text-teal-800 border border-teal-200 text-[10px]">
+                  Uploaded
+                </Badge>
+              )}
+            </div>
+            {profile?.resume ? (
+              <p className="text-xs text-muted-foreground">
+                <strong className="text-foreground">{profile.resume.fileName}</strong>{" "}
+                ({Math.max(1, Math.round(profile.resume.fileSize / 1024))} KB •{" "}
+                Uploaded {new Date(profile.resume.uploadedAt).toLocaleDateString()})
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Upload your resume (PDF, DOCX, or TXT up to 5 MB) to keep it handy or re-fill missing profile fields.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {profile?.resume ? (
+            <>
+              <button
+                type="button"
+                onClick={handleViewResume}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
+              >
+                <Eye className="size-3.5" />
+                View
+              </button>
+              <a
+                href={profile.resume.dataUrl}
+                download={profile.resume.fileName}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground transition-colors"
+              >
+                <Download className="size-3.5" />
+                Download
+              </a>
+              <PillButton
+                variant="secondary"
+                size="sm"
+                disabled={syncingResume || uploadingResume}
+                onClick={handleRefillFromResume}
+                icon={<RefreshCw className={cn("size-3.5", syncingResume && "animate-spin")} />}
+              >
+                {syncingResume ? "Syncing..." : "Sync Missing Fields"}
+              </PillButton>
+              <a
+                href="/student/skill-gap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-teal-200 bg-teal-50 hover:bg-teal-100 text-xs font-semibold text-teal-900 transition-colors"
+              >
+                Check ATS Fit →
+              </a>
+              <PillButton
+                variant="primary"
+                size="sm"
+                disabled={uploadingResume || syncingResume}
+                onClick={() => resumeInputRef.current?.click()}
+                icon={<Upload className="size-3.5" />}
+              >
+                {uploadingResume ? "Uploading..." : "Replace"}
+              </PillButton>
+              <button
+                type="button"
+                disabled={uploadingResume}
+                onClick={handleRemoveResume}
+                title="Remove resume"
+                className="p-2 rounded-full border border-border text-muted-foreground hover:text-danger hover:border-danger/40 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </>
+          ) : (
+            <PillButton
+              variant="primary"
+              size="sm"
+              disabled={uploadingResume}
+              onClick={() => resumeInputRef.current?.click()}
+              icon={<Upload className="size-3.5" />}
+            >
+              {uploadingResume ? "Uploading..." : "Upload Resume"}
+            </PillButton>
           )}
         </div>
       </div>

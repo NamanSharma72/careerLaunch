@@ -80,7 +80,7 @@ const SKILL_ALIASES: Record<string, string> = {
   communications: "communication",
 };
 
-function normalizeSkillKey(skill: string): string {
+export function normalizeSkillKey(skill: string): string {
   const base = skill
     .toLowerCase()
     .replace(/[^a-z0-9+#]/g, "")
@@ -99,7 +99,7 @@ function getCandidateGroqModels(): string[] {
   return Array.from(new Set(candidates));
 }
 
-async function callGroqJson(systemPrompt: string, userPrompt: string): Promise<string | null> {
+export async function callGroqJson(systemPrompt: string, userPrompt: string): Promise<string | null> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey || apiKey === "gsk_your_groq_api_key_here") {
     return null;

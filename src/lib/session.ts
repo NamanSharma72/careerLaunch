@@ -1,5 +1,5 @@
 // src/lib/session.ts
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { readDb, writeDb } from "@/lib/db";
@@ -30,6 +30,21 @@ export interface User {
   onboardingCompleted: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+async function shouldUseSecureCookie(): Promise<boolean> {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  try {
+    const hdrs = await headers();
+    const proto = hdrs.get("x-forwarded-proto");
+    if (proto) {
+      return proto.split(",")[0].trim().toLowerCase() === "https";
+    }
+  } catch {
+    // Fallback outside request context
+  }
+  return process.env.NODE_ENV === "production";
 }
 
 export async function createSession(userId: string, role: Role): Promise<Session> {
@@ -89,21 +104,16 @@ export async function createSession(userId: string, role: Role): Promise<Session
       session = newSession;
     } catch (fileErr) {
       console.error("[session] Local session write failed:", fileErr);
-      session = {
-        id: sessionId,
-        userId,
-        role,
-        expiresAt: expiresDate.getTime(),
-        createdAt: new Date().toISOString(),
-      };
+      throw new Error("Unable to persist authentication session.");
     }
   }
 
   // Set secure HTTP-only session cookie
+  const secureCookie = await shouldUseSecureCookie();
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, sessionId, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookie,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
@@ -112,7 +122,7 @@ export async function createSession(userId: string, role: Role): Promise<Session
   // Set companion role cookie for Edge middleware routing
   cookieStore.set("cl_role", role, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookie,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,

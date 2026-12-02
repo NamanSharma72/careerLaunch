@@ -26,6 +26,7 @@ import {
   X,
   ChevronRight,
   CheckCircle,
+  MessageSquare,
 } from "lucide-react";
 import { PillButton } from "@/components/ui/pill-button";
 import { Badge } from "@/components/ui/badge";
@@ -496,11 +497,11 @@ export default function RecommendedOpportunitiesPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Link href={`/student/skill-gap?opportunityId=${encodeURIComponent(item.opportunityId)}`}>
-                      <Button variant="outline" size="sm" className="text-xs rounded-full cursor-pointer flex items-center gap-1 border-teal-600/30 text-teal-700 hover:bg-teal-50">
-                        <Target className="size-3.5" />
-                        <span>Skill Gap</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link href={`/student/interview-prep?opportunityId=${encodeURIComponent(item.opportunityId)}`}>
+                      <Button variant="outline" size="sm" className="text-xs rounded-full cursor-pointer flex items-center gap-1 border-sky-600/30 text-sky-700 hover:bg-sky-50">
+                        <MessageSquare className="size-3.5" />
+                        <span>Interview Prep</span>
                       </Button>
                     </Link>
 

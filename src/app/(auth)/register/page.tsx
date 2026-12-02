@@ -111,8 +111,12 @@ function RegisterForm() {
         return;
       }
 
-      // Successful registration -> route to redirect target or onboarding wizard
-      router.push(redirectTarget || "/onboarding");
+      // Successful registration -> route to verification notice if required, else redirect target or onboarding
+      if (data.requiresEmailVerification) {
+        router.push(data.redirectTo || "/login?verify=sent");
+      } else {
+        router.push(redirectTarget || data.redirectTo || "/onboarding");
+      }
     } catch {
       setError("An unexpected network error occurred. Please try again.");
       setLoading(false);
