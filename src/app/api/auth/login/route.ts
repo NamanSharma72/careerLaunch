@@ -138,7 +138,9 @@ export async function POST(req: NextRequest) {
 
     // Determine redirect destination
     const destination = user.onboardingCompleted
-      ? `/${user.role}/dashboard`
+      ? user.role === "admin"
+        ? "/admin/dashboard"
+        : "/student/dashboard"
       : `/onboarding`;
 
     return NextResponse.json({

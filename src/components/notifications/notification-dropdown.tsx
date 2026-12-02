@@ -97,11 +97,11 @@ export function NotificationDropdown() {
         <button
           type="button"
           aria-label="View notifications"
-          className="relative flex items-center justify-center size-9 rounded-full bg-white/[0.07] border border-sky/15 text-sky-50/85 hover:text-sky-50 hover:border-sky/30 hover:bg-white/[0.12] transition-colors cursor-pointer outline-hidden"
+          className="relative flex items-center justify-center size-9 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32]/80 hover:text-[#173D32] hover:border-[#A3D977] hover:bg-[#EAF3E2]/70 transition-all cursor-pointer outline-hidden"
         >
           <Bell className="size-4" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center ring-2 ring-navy">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#173D32] text-[#A3D977] text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -110,16 +110,16 @@ export function NotificationDropdown() {
 
       <DropdownMenuContent
         align="end"
-        className="w-80 sm:w-96 bg-navy-950 border border-sky/20 text-sky-50 p-0 shadow-2xl rounded-2xl backdrop-blur-xl overflow-hidden"
-        data-theme="dark"
+        className="w-80 sm:w-96 bg-white border border-[#DCEAD2] text-[#173D32] p-0 shadow-xl shadow-[#173D32]/10 rounded-2xl overflow-hidden"
+        data-theme="light"
       >
-        <div className="p-3.5 bg-white/[0.04] border-b border-sky/15 flex items-center justify-between">
+        <div className="p-3.5 bg-[#FAFAF5] border-b border-[#DCEAD2] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-heading font-bold text-xs uppercase tracking-wider text-foreground">
+            <span className="font-heading font-bold text-xs uppercase tracking-wider text-[#173D32]">
               Notifications
             </span>
             {unreadCount > 0 && (
-              <span className="text-[10px] font-bold bg-amber/20 text-amber border border-amber/30 px-1.5 py-0.2 rounded-full">
+              <span className="text-[10px] font-bold bg-[#EAF3E2] text-[#173D32] border border-[#C8DDB8] px-2 py-0.5 rounded-full">
                 {unreadCount} unread
               </span>
             )}
@@ -128,28 +128,28 @@ export function NotificationDropdown() {
             <button
               type="button"
               onClick={handleMarkAllRead}
-              className="text-[11px] text-sky/75 hover:text-amber flex items-center gap-1 cursor-pointer transition-colors"
+              className="text-[11px] font-medium text-[#4E8C2B] hover:text-[#173D32] flex items-center gap-1 cursor-pointer transition-colors"
             >
               <CheckCheck className="size-3" /> Mark all read
             </button>
           )}
         </div>
 
-        <div className="max-h-80 overflow-y-auto divide-y divide-sky/10">
+        <div className="max-h-80 overflow-y-auto divide-y divide-[#DCEAD2]/60">
           {notifications.length === 0 ? (
-            <div className="p-6 text-center text-xs text-muted-foreground/60">
+            <div className="p-6 text-center text-xs text-[#173D32]/55">
               No notifications yet.
             </div>
           ) : (
             notifications.slice(0, 6).map((notif) => (
               <div
                 key={notif.id}
-                className={`p-3.5 hover:bg-white/[0.04] transition-colors flex items-start justify-between gap-3 ${
-                  !notif.read ? "bg-amber/[0.06]" : ""
+                className={`p-3.5 hover:bg-[#FAFAF5] transition-colors flex items-start justify-between gap-3 ${
+                  !notif.read ? "bg-[#EAF3E2]/45" : ""
                 }`}
               >
                 <div className="flex items-start gap-2.5">
-                  <div className="size-7 rounded-lg bg-white/[0.07] border border-sky/15 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="size-7 rounded-lg bg-[#EAF3E2] border border-[#DCEAD2] flex items-center justify-center shrink-0 mt-0.5">
                     {getIcon(notif.type)}
                   </div>
                   <div className="space-y-1">
@@ -157,18 +157,18 @@ export function NotificationDropdown() {
                       <Link
                         href={notif.link || "/notifications"}
                         onClick={() => setOpen(false)}
-                        className="text-xs font-semibold text-sky-50 hover:text-amber line-clamp-1"
+                        className="text-xs font-semibold text-[#173D32] hover:text-[#4E8C2B] line-clamp-1"
                       >
                         {notif.title}
                       </Link>
                       {!notif.read && (
-                        <span className="size-1.5 rounded-full bg-amber shrink-0" />
+                        <span className="size-1.5 rounded-full bg-[#4E8C2B] shrink-0" />
                       )}
                     </div>
-                    <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-[#173D32]/70 line-clamp-2 leading-relaxed">
                       {notif.message}
                     </p>
-                    <span className="text-[10px] text-muted-foreground/60 block">
+                    <span className="text-[10px] text-[#173D32]/45 block">
                       {new Date(notif.createdAt).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -182,7 +182,7 @@ export function NotificationDropdown() {
                     type="button"
                     onClick={(e) => handleMarkAsRead(notif.id, e)}
                     title="Mark as read"
-                    className="p-1 rounded-md text-sky/75 hover:text-amber hover:bg-sky/10 cursor-pointer transition-colors shrink-0"
+                    className="p-1 rounded-md text-[#173D32]/60 hover:text-[#173D32] hover:bg-[#EAF3E2] cursor-pointer transition-colors shrink-0"
                   >
                     <Check className="size-3.5" />
                   </button>
@@ -192,11 +192,11 @@ export function NotificationDropdown() {
           )}
         </div>
 
-        <div className="p-2.5 bg-white/[0.03] border-t border-sky/15 text-center">
+        <div className="p-2.5 bg-[#FAFAF5] border-t border-[#DCEAD2] text-center">
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="text-xs text-sky hover:text-amber font-medium hover:underline inline-flex items-center gap-1"
+            className="text-xs text-[#4E8C2B] hover:text-[#173D32] font-semibold hover:underline inline-flex items-center gap-1"
           >
             View all notifications center &rarr;
           </Link>

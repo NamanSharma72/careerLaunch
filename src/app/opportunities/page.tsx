@@ -24,6 +24,13 @@ import {
   Code2,
   Target,
   MessageSquare,
+  Globe,
+  Cpu,
+  Palette,
+  Cloud,
+  Shield,
+  Layers,
+  TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -39,14 +46,14 @@ import { cn } from "@/lib/utils";
 // --- 4 Consolidated Student Dimensions ---
 
 export const JOB_DOMAINS = [
-  { id: "All", label: "All Job Domains", shortLabel: "All Domains", icon: "🌐" },
-  { id: "software", label: "Software Engineering", shortLabel: "Software", icon: "💻" },
-  { id: "data_ai_ml", label: "Data Science, AI & ML", shortLabel: "Data & AI", icon: "🤖" },
-  { id: "design", label: "Product Design & UI/UX", shortLabel: "Design", icon: "🎨" },
-  { id: "devops_cloud", label: "Cloud & DevOps", shortLabel: "Cloud/DevOps", icon: "☁️" },
-  { id: "security", label: "Cybersecurity", shortLabel: "Security", icon: "🛡️" },
-  { id: "product", label: "Product Management", shortLabel: "Product", icon: "🚀" },
-  { id: "business", label: "Business & Analytics", shortLabel: "Business", icon: "📈" },
+  { id: "All", label: "All Job Domains", shortLabel: "All Domains", icon: Globe },
+  { id: "software", label: "Software Engineering", shortLabel: "Software", icon: Code2 },
+  { id: "data_ai_ml", label: "Data Science, AI & ML", shortLabel: "Data & AI", icon: Cpu },
+  { id: "design", label: "Product Design & UI/UX", shortLabel: "Design", icon: Palette },
+  { id: "devops_cloud", label: "Cloud & DevOps", shortLabel: "Cloud/DevOps", icon: Cloud },
+  { id: "security", label: "Cybersecurity", shortLabel: "Security", icon: Shield },
+  { id: "product", label: "Product Management", shortLabel: "Product", icon: Layers },
+  { id: "business", label: "Business & Analytics", shortLabel: "Business", icon: TrendingUp },
 ];
 
 export const POSITION_TYPES = [
@@ -286,7 +293,7 @@ function OpportunitiesExplorerContent() {
   const getDomainLabel = (domainId?: string | null) => {
     if (!domainId) return "Engineering";
     const found = JOB_DOMAINS.find((d) => d.id === domainId);
-    return found ? `${found.icon} ${found.shortLabel}` : "💻 Tech";
+    return found ? found.shortLabel : "Tech";
   };
 
   const getPositionLabel = (posType?: string | null) => {
@@ -303,14 +310,11 @@ function OpportunitiesExplorerContent() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Page Hero Header */}
-      <div className="space-y-3 max-w-3xl">
-        <Badge variant="outline" className="text-xs uppercase tracking-wider text-teal-700 border-teal-600/40 bg-teal-50/50">
-          Student Career Discovery
-        </Badge>
-        <h1 className="font-heading text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+      <div className="space-y-2 max-w-3xl">
+        <h1 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#173D32] tracking-tight">
           Find Your Next Career Milestone
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#173D32]/70 leading-relaxed">
           Targeted discovery filtered across 4 core student dimensions: your job domain, desired position type, graduating year, and degree level.
         </p>
       </div>
@@ -359,21 +363,27 @@ function OpportunitiesExplorerContent() {
           <div className="flex flex-wrap gap-2">
             {JOB_DOMAINS.map((domain) => {
               const isSelected = selectedDomain === domain.id;
+              const DomainIcon = domain.icon;
               return (
                 <button
                   key={domain.id}
                   type="button"
                   onClick={() => handleFilterChange(setSelectedDomain, domain.id)}
                   className={cn(
-                    "px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5",
+                    "px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5",
                     isSelected
-                      ? "bg-primary border-primary text-primary-foreground shadow-xs scale-[1.02]"
-                      : "bg-sky-50 border-border text-foreground/80 hover:border-teal-600/40 hover:bg-sky-100/60"
+                      ? "bg-[#173D32] border-[#173D32] text-white shadow-xs"
+                      : "bg-[#EAF3E2]/70 border-[#DCEAD2] text-[#173D32] hover:border-[#A3D977] hover:bg-[#EAF3E2]"
                   )}
                 >
-                  <span>{domain.icon}</span>
+                  <DomainIcon
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      isSelected ? "text-[#A3D977]" : "text-[#4E8C2B]"
+                    )}
+                  />
                   <span>{domain.shortLabel}</span>
-                  {isSelected && domain.id !== "All" && <CheckCircle2 className="size-3.5 ml-0.5" />}
+                  {isSelected && domain.id !== "All" && <CheckCircle2 className="size-3.5 ml-0.5 text-[#A3D977]" />}
                 </button>
               );
             })}
@@ -411,8 +421,8 @@ function OpportunitiesExplorerContent() {
             const isFiltered = value !== "All";
             return (
               <div key={key} className="space-y-1.5">
-                <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-                  <Icon className="size-3.5 text-teal-600" />
+                <label className="text-[11px] font-bold text-[#173D32]/75 uppercase tracking-wider flex items-center gap-1.5">
+                  <Icon className="size-3.5 text-[#4E8C2B]" />
                   <span>{label}</span>
                 </label>
                 <Select
@@ -421,26 +431,28 @@ function OpportunitiesExplorerContent() {
                 >
                   <SelectTrigger
                     className={cn(
-                      "w-full h-10 px-3.5 rounded-xl border text-xs font-medium shadow-none transition-all cursor-pointer",
-                      "focus-visible:border-teal-500 focus-visible:ring-2 focus-visible:ring-teal-500/20",
-                      "data-[state=open]:border-teal-500 data-[state=open]:ring-2 data-[state=open]:ring-teal-500/20 data-[state=open]:bg-white",
+                      "w-full h-10 px-3.5 rounded-full border text-xs font-medium shadow-none transition-all cursor-pointer",
+                      "focus-visible:border-[#A3D977] focus-visible:ring-2 focus-visible:ring-[#A3D977]/35",
+                      "data-[state=open]:border-[#4E8C2B] data-[state=open]:ring-2 data-[state=open]:ring-[#A3D977]/35 data-[state=open]:bg-white",
                       isFiltered
-                        ? "border-teal-300 bg-teal-50/50 text-teal-950 font-semibold hover:bg-teal-50/80"
-                        : "border-border bg-sky-50/70 text-foreground hover:bg-sky-50"
+                        ? "border-[#C8DDB8] bg-[#EAF3E2] text-[#173D32] font-semibold hover:bg-[#DCEAD2]/60"
+                        : "border-[#DCEAD2] bg-[#FAFAF5] text-[#173D32] hover:bg-[#EAF3E2]/50 hover:border-[#A3D977]"
                     )}
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent
                     position="popper"
+                    side="bottom"
+                    sideOffset={6}
                     align="start"
-                    className="w-[var(--radix-select-trigger-width)] rounded-xl border border-border bg-white p-1.5 shadow-lg shadow-slate-900/5"
+                    className="w-[var(--radix-select-trigger-width)] rounded-2xl border border-[#DCEAD2] bg-white p-1.5 shadow-xl shadow-[#173D32]/10"
                   >
                     {options.map((opt) => (
                       <SelectItem
                         key={opt.value}
                         value={opt.value}
-                        className="rounded-lg py-2 pl-3 pr-8 text-xs font-medium text-slate-700 cursor-pointer focus:bg-sky-50 focus:text-teal-900 data-[state=checked]:bg-teal-50 data-[state=checked]:text-teal-900 data-[state=checked]:font-semibold"
+                        className="rounded-xl py-2 pl-3 pr-8 text-xs font-medium text-[#173D32] cursor-pointer focus:bg-[#EAF3E2] focus:text-[#173D32] data-[state=checked]:bg-[#EAF3E2] data-[state=checked]:text-[#173D32] data-[state=checked]:font-semibold"
                       >
                         {opt.label}
                       </SelectItem>
@@ -652,12 +664,6 @@ function OpportunitiesExplorerContent() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      {(opp as any).isFresh && (
-                        <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1 font-semibold">
-                          <CheckCircle2 className="size-3 text-emerald-600" />
-                          Verified
-                        </Badge>
-                      )}
                       {getUrgencyBadge(opp.deadline)}
                       <button
                         type="button"
@@ -741,15 +747,9 @@ function OpportunitiesExplorerContent() {
                 </div>
 
                 {/* Bottom line: Compensation + Location + Details */}
-                <div className="border-t border-border pt-3 space-y-2">
+                <div className="border-t border-border pt-3 space-y-2 mt-auto">
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                     <div className="flex items-center gap-3">
-                      {(opp as any).lastVerifiedAt && (
-                        <span className="flex items-center gap-1 text-slate-600">
-                          <Clock className="size-3 text-emerald-600" />
-                          Verified {formatTimeAgo((opp as any).lastVerifiedAt)}
-                        </span>
-                      )}
                       {(opp as any).sourceName && (
                         <span>Source: <strong className="text-foreground">{(opp as any).sourceName}</strong></span>
                       )}
@@ -770,13 +770,21 @@ function OpportunitiesExplorerContent() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground pt-1">
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-1">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-bold text-foreground whitespace-nowrap shrink-0">{opp.stipendSalary || "Competitive"}</span>
-                      <span className="shrink-0">•</span>
+                      {opp.stipendSalary && !/competitive/i.test(opp.stipendSalary) && (
+                        <>
+                          <span className="font-bold text-foreground whitespace-nowrap shrink-0">
+                            {opp.stipendSalary}
+                          </span>
+                          <span className="shrink-0">•</span>
+                        </>
+                      )}
                       <span className="flex items-center gap-1 text-muted-foreground min-w-0" title={opp.location}>
                         <MapPin className="size-3 shrink-0" />
-                        <span className="truncate">{opp.location}</span>
+                        <span className="truncate">
+                          {(opp.location || "").split(",")[0].trim() || opp.location}
+                        </span>
                       </span>
                     </div>
 
@@ -796,9 +804,9 @@ function OpportunitiesExplorerContent() {
                             router.push(`/student/skill-gap?opportunityId=${encodeURIComponent(opp.id)}`);
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 hover:bg-teal-100 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] hover:bg-[#DCEAD2] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
-                        <Target className="size-3 shrink-0" />
+                        <Target className="size-3 shrink-0 text-[#4E8C2B]" />
                         Skill Gap
                       </span>
 
@@ -817,9 +825,9 @@ function OpportunitiesExplorerContent() {
                             router.push(`/student/interview-prep?opportunityId=${encodeURIComponent(opp.id)}`);
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32] hover:bg-[#EAF3E2] hover:border-[#C8DDB8] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
-                        <MessageSquare className="size-3 shrink-0" />
+                        <MessageSquare className="size-3 shrink-0 text-[#4E8C2B]" />
                         Interview Prep
                       </span>
 

@@ -21,7 +21,6 @@ import {
   UserCheck,
 } from "lucide-react";
 import { PillButton } from "@/components/ui/pill-button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 interface DashboardMetrics {
@@ -110,6 +109,10 @@ export default function StudentDashboardPage() {
             ? appsRes.value.applications || []
             : [];
 
+        const userObj =
+          profileRes.status === "fulfilled" && profileRes.value.success
+            ? profileRes.value.user || null
+            : null;
         const profile =
           profileRes.status === "fulfilled" && profileRes.value.success
             ? profileRes.value.profile || null
@@ -146,7 +149,12 @@ export default function StudentDashboardPage() {
           /OFFER|SELECTED|ACCEPTED/i.test(a.status || "")
         ).length;
 
-        const fullName = typeof profile?.name === "string" ? profile.name.trim() : "";
+        const fullName =
+          typeof userObj?.name === "string" && userObj.name.trim()
+            ? userObj.name.trim()
+            : typeof profile?.name === "string"
+            ? profile.name.trim()
+            : "";
         const firstName = fullName ? fullName.split(/\s+/)[0] : "";
         const subtitleParts = [
           profile?.degree,
@@ -231,36 +239,34 @@ export default function StudentDashboardPage() {
     );
   }
 
+  const hour = new Date().getHours();
+  const greetingPrefix =
+    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
   return (
     <div className="space-y-7 pb-10">
       {/* Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#DCEAD2]">
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-800 text-xs font-semibold">
-              <Sparkles className="size-3.5 text-teal-700" />
-              <span>Student Workspace</span>
+          {profileSummary.subtitle && (
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#4E8C2B]">
+              {profileSummary.subtitle}
             </div>
-            {profileSummary.subtitle && (
-              <span className="text-xs font-medium text-muted-foreground">
-                {profileSummary.subtitle}
-              </span>
-            )}
-          </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          )}
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#173D32]">
             {profileSummary.firstName
-              ? `Welcome back, ${profileSummary.firstName}`
-              : "Student Career Dashboard"}
+              ? `${greetingPrefix}, ${profileSummary.firstName}`
+              : `${greetingPrefix}!`}
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Your career readiness, top role matches, and application pipeline at a glance.
+          <p className="text-xs sm:text-sm text-[#173D32]/70">
+            Here&apos;s your career readiness, top role matches, and application pipeline at a glance.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link href="/student/skill-gap">
             <PillButton variant="secondary" size="sm" className="text-xs flex items-center gap-1.5">
-              <Target className="size-3.5 text-teal-700" />
+              <Target className="size-3.5 text-[#4E8C2B]" />
               <span>Skill Gap &amp; ATS</span>
             </PillButton>
           </Link>
@@ -273,90 +279,29 @@ export default function StudentDashboardPage() {
         </div>
       </div>
 
-      {/* Profile & Resume Readiness Card */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-card border border-border shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center shrink-0">
-              <UserCheck className="size-5 text-teal-700" />
-            </div>
-            <div>
-              <h2 className="font-heading text-sm sm:text-base font-bold text-foreground">
-                Profile &amp; Resume Readiness
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {profileSummary.resumeFileName
-                  ? `Active resume: ${profileSummary.resumeFileName}`
-                  : "Upload your resume & complete your profile for sharper AI matches and ATS checks."}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="font-heading text-lg font-extrabold text-teal-800">
-              {profileSummary.readinessPercent}%
-            </span>
-            <Link
-              href="/student/profile"
-              className="text-xs font-semibold text-primary hover:underline"
-            >
-              Update Profile &rarr;
-            </Link>
-          </div>
-        </div>
-
-        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-teal-600 transition-all duration-500"
-            style={{ width: `${profileSummary.readinessPercent}%` }}
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {profileSummary.readinessItems.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors",
-                item.done
-                  ? "bg-teal-50 border-teal-200 text-teal-900"
-                  : "bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100"
-              )}
-            >
-              {item.done ? (
-                <CheckCircle2 className="size-3.5 text-teal-700" />
-              ) : (
-                <AlertCircle className="size-3.5 text-amber-600" />
-              )}
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
       {/* Real Metric Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Profile Skills Card */}
-        <div className="p-5 rounded-2xl bg-card border border-border hover:border-sky-500/40 transition-all shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
               Profile Skills
             </span>
-            <div className="size-8 rounded-lg bg-sky-500/15 text-sky-700 flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
               <Award className="size-4" />
             </div>
           </div>
           <div className="mt-4 space-y-1">
-            <div className="font-heading text-2xl font-bold text-foreground">
+            <div className="font-heading text-2xl font-bold text-[#173D32]">
               {metrics.totalSkillsCount}
             </div>
-            <p className="text-[11px] text-muted-foreground truncate">
+            <p className="text-[11px] text-[#173D32]/65 truncate">
               {metrics.topSkillNames.length > 0
                 ? metrics.topSkillNames.join(", ")
                 : "Add skills in your profile"}
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/profile" className="text-primary font-semibold hover:underline">
+              <Link href="/student/profile" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
                 Manage skills &rarr;
               </Link>
             </div>
@@ -364,24 +309,24 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* Recommended Matches Card */}
-        <div className="p-5 rounded-2xl bg-card border border-border hover:border-teal-500/40 transition-all shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
               Eligible Matches
             </span>
-            <div className="size-8 rounded-lg bg-teal-500/15 text-teal-700 flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
               <Sparkles className="size-4" />
             </div>
           </div>
           <div className="mt-4 space-y-1">
-            <div className="font-heading text-2xl font-bold text-foreground">
+            <div className="font-heading text-2xl font-bold text-[#173D32]">
               {metrics.recommendedCount}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-[#173D32]/65">
               Ranked by skills &amp; cohort fit
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/recommended" className="text-teal-700 font-semibold hover:underline">
+              <Link href="/student/recommended" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
                 View recommendations &rarr;
               </Link>
             </div>
@@ -389,27 +334,27 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* Applications Card */}
-        <div className="p-5 rounded-2xl bg-card border border-border hover:border-purple-500/40 transition-all shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
               Tracked Applications
             </span>
-            <div className="size-8 rounded-lg bg-purple-500/15 text-purple-700 flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
               <Send className="size-4" />
             </div>
           </div>
           <div className="mt-4 space-y-1">
-            <div className="font-heading text-2xl font-bold text-foreground">
+            <div className="font-heading text-2xl font-bold text-[#173D32]">
               {metrics.activeApplicationsCount}
-              <span className="text-xs font-normal text-muted-foreground ml-1.5">
+              <span className="text-xs font-normal text-[#173D32]/60 ml-1.5">
                 active ({metrics.totalApplicationsCount} total)
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-[#173D32]/65">
               {metrics.interviewingCount} interviewing · {metrics.offerCount} offers
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/applications" className="text-purple-700 font-semibold hover:underline">
+              <Link href="/student/applications" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
                 Open tracker &rarr;
               </Link>
             </div>
@@ -417,24 +362,24 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* Saved Opportunities Card */}
-        <div className="p-5 rounded-2xl bg-card border border-border hover:border-amber-500/40 transition-all shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
               Saved Opportunities
             </span>
-            <div className="size-8 rounded-lg bg-amber-500/15 text-amber-700 flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
               <BookMarked className="size-4" />
             </div>
           </div>
           <div className="mt-4 space-y-1">
-            <div className="font-heading text-2xl font-bold text-foreground">
+            <div className="font-heading text-2xl font-bold text-[#173D32]">
               {metrics.savedCount}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-[#173D32]/65">
               Bookmarked roles to review
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/saved" className="text-amber-700 font-semibold hover:underline">
+              <Link href="/student/saved" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
                 View saved &rarr;
               </Link>
             </div>
@@ -450,28 +395,24 @@ export default function StudentDashboardPage() {
             desc: "See missing skills & get a prep plan.",
             href: "/student/skill-gap",
             icon: Target,
-            color: "text-teal-700 bg-teal-50 border-teal-200",
           },
           {
             title: "ATS Resume Check",
             desc: "Score resume keywords & rewrite bullets.",
             href: "/student/skill-gap",
             icon: FileText,
-            color: "text-sky-700 bg-sky-50 border-sky-200",
           },
           {
             title: "Mock Interview Prep",
             desc: "Practice role-specific questions with AI.",
             href: "/student/interview-prep",
             icon: MessageSquare,
-            color: "text-indigo-700 bg-indigo-50 border-indigo-200",
           },
           {
             title: "Explore Opportunities",
             desc: "Filter live tech internships & jobs.",
             href: "/opportunities",
             icon: Compass,
-            color: "text-amber-700 bg-amber-50 border-amber-200",
           },
         ].map((tool) => {
           const Icon = tool.icon;
@@ -479,17 +420,17 @@ export default function StudentDashboardPage() {
             <Link
               key={tool.title}
               href={tool.href}
-              className="group p-4 rounded-2xl bg-card border border-border hover:border-teal-500/50 transition-all shadow-xs flex items-start gap-3"
+              className="group p-4 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex items-start gap-3"
             >
-              <div className={cn("size-9 rounded-xl border flex items-center justify-center shrink-0", tool.color)}>
+              <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] group-hover:bg-[#173D32] group-hover:text-[#A3D977] group-hover:border-[#173D32] transition-colors flex items-center justify-center shrink-0">
                 <Icon className="size-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-foreground group-hover:text-primary transition-colors flex items-center gap-1">
+                <div className="text-xs font-bold text-[#173D32] group-hover:text-[#4E8C2B] transition-colors flex items-center gap-1">
                   <span>{tool.title}</span>
                   <ArrowRight className="size-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                <p className="text-[11px] text-[#173D32]/65 mt-0.5 leading-snug">
                   {tool.desc}
                 </p>
               </div>
@@ -532,83 +473,67 @@ export default function StudentDashboardPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {topMatches.map((item) => {
-                const score = Math.round(item.overallScore || 0);
-                return (
-                  <div
-                    key={item.opportunityId}
-                    className="p-5 rounded-2xl bg-card border border-border hover:border-teal-600/40 transition-all shadow-xs flex flex-col gap-3.5"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div className="space-y-1.5 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-                            <Building2 className="size-3.5 text-primary" />
-                            {item.employer}
-                          </span>
-                          <span>•</span>
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="size-3" />
-                            {item.location}
-                          </span>
-                          {item.deadline && (
-                            <>
-                              <span>•</span>
-                              <span className="inline-flex items-center gap-1">
-                                <Clock className="size-3" />
-                                Due {new Date(item.deadline).toLocaleDateString()}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                        <Link
-                          href={`/opportunities/${item.opportunityId}`}
-                          className="block font-heading text-base font-bold text-foreground hover:text-primary transition-colors truncate"
-                        >
-                          {item.title}
-                        </Link>
-                      </div>
-
-                      <Badge
-                        className={cn(
-                          "shrink-0 text-[11px] font-bold px-2.5 py-1",
-                          score >= 75
-                            ? "bg-teal-100 text-teal-900 border border-teal-300"
-                            : score >= 55
-                            ? "bg-sky-100 text-sky-900 border border-sky-300"
-                            : "bg-amber-100 text-amber-900 border border-amber-300"
+              {topMatches.map((item) => (
+                <div
+                  key={item.opportunityId}
+                  className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col gap-3.5"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#173D32]/65">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#173D32]">
+                          <Building2 className="size-3.5 text-[#4E8C2B]" />
+                          {item.employer}
+                        </span>
+                        <span>•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="size-3" />
+                          {item.location}
+                        </span>
+                        {item.deadline && (
+                          <>
+                            <span>•</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="size-3" />
+                              Due {new Date(item.deadline).toLocaleDateString()}
+                            </span>
+                          </>
                         )}
-                      >
-                        {score}% Match
-                      </Badge>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
-                      <Link
-                        href={`/student/skill-gap?opportunityId=${encodeURIComponent(item.opportunityId)}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 hover:bg-teal-100 text-xs font-semibold transition-colors"
-                      >
-                        <Target className="size-3.5" />
-                        Skill Gap &amp; ATS
-                      </Link>
-                      <Link
-                        href={`/student/interview-prep?opportunityId=${encodeURIComponent(item.opportunityId)}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-xs font-semibold transition-colors"
-                      >
-                        <MessageSquare className="size-3.5" />
-                        Interview Prep
-                      </Link>
+                      </div>
                       <Link
                         href={`/opportunities/${item.opportunityId}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-background hover:bg-slate-50 text-xs font-semibold text-foreground transition-colors ml-auto"
+                        className="block font-heading text-base font-bold text-[#173D32] hover:text-[#4E8C2B] transition-colors truncate"
                       >
-                        Details
-                        <ExternalLink className="size-3" />
+                        {item.title}
                       </Link>
                     </div>
                   </div>
-                );
-              })}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#DCEAD2]">
+                    <Link
+                      href={`/student/skill-gap?opportunityId=${encodeURIComponent(item.opportunityId)}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] hover:bg-[#DCEAD2] text-xs font-semibold transition-colors"
+                    >
+                      <Target className="size-3.5 text-[#4E8C2B]" />
+                      Skill Gap &amp; ATS
+                    </Link>
+                    <Link
+                      href={`/student/interview-prep?opportunityId=${encodeURIComponent(item.opportunityId)}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32] hover:bg-[#EAF3E2] hover:border-[#C8DDB8] text-xs font-semibold transition-colors"
+                    >
+                      <MessageSquare className="size-3.5 text-[#4E8C2B]" />
+                      Interview Prep
+                    </Link>
+                    <Link
+                      href={`/opportunities/${item.opportunityId}`}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#DCEAD2] bg-white hover:bg-[#FAFAF5] text-xs font-semibold text-[#173D32] transition-colors ml-auto"
+                    >
+                      Details
+                      <ExternalLink className="size-3" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

@@ -68,6 +68,64 @@ interface InterviewAnswerEvaluation {
   poweredBy: "groq" | "deterministic";
 }
 
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800 font-mono text-[11px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedAnswer({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/).map((l) => l.trimEnd());
+  return (
+    <div className="space-y-1.5 text-xs text-foreground/90 leading-relaxed">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+
+        const bulletMatch = line.match(/^[*•-]\s+(.*)$/);
+        if (bulletMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-3">
+              <span className="size-1.5 rounded-full bg-teal-600 shrink-0 mt-1.5" />
+              <span>{renderInlineMarkdown(bulletMatch[1])}</span>
+            </div>
+          );
+        }
+
+        const numMatch = line.match(/^(\d+\.)\s+(.*)$/);
+        if (numMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pt-0.5">
+              <span className="font-bold text-teal-800 shrink-0">{numMatch[1]}</span>
+              <span>{renderInlineMarkdown(numMatch[2])}</span>
+            </div>
+          );
+        }
+
+        return <p key={idx}>{renderInlineMarkdown(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 function InterviewPrepContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -640,13 +698,11 @@ function InterviewPrepContent() {
                           </div>
                         </div>
 
-                        <div className="pt-3 border-t border-teal-200/80 space-y-1">
-                          <span className="font-bold text-teal-900 uppercase tracking-wider text-[10px]">
+                        <div className="pt-3 border-t border-teal-200/80 space-y-1.5">
+                          <span className="font-bold text-teal-900 uppercase tracking-wider text-[10px] block">
                             Polished Answer Example
                           </span>
-                          <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">
-                            {evalResult.improvedAnswer}
-                          </p>
+                          <FormattedAnswer text={evalResult.improvedAnswer} />
                         </div>
                       </div>
                     )}

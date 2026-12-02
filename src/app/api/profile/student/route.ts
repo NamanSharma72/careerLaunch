@@ -197,6 +197,7 @@ export async function PUT(req: NextRequest) {
       avatarUrl,
       portfolioUrl,
       githubUrl,
+      leetcodeUrl,
       linkedinUrl,
       skills,
       projects,
@@ -226,6 +227,7 @@ export async function PUT(req: NextRequest) {
     }
     if (portfolioUrl !== undefined) profile.portfolioUrl = portfolioUrl;
     if (githubUrl !== undefined) profile.githubUrl = githubUrl;
+    if (leetcodeUrl !== undefined) profile.leetcodeUrl = leetcodeUrl;
     if (linkedinUrl !== undefined) profile.linkedinUrl = linkedinUrl;
 
     if (Array.isArray(skills)) profile.skills = skills;

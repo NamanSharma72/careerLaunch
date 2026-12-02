@@ -63,18 +63,18 @@ export function Navbar() {
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 pt-4 pointer-events-none">
-      <header data-theme="dark" className="max-w-7xl mx-auto pointer-events-auto bg-navy/90 backdrop-blur-xl border border-sky/20 rounded-full px-4 py-2.5 shadow-2xl transition-all duration-300 text-sky-50">
+      <header data-theme="light" className="max-w-7xl mx-auto pointer-events-auto bg-white/90 backdrop-blur-xl border border-[#DCEAD2] rounded-full px-4 py-2.5 shadow-lg shadow-[#173D32]/5 transition-all duration-300 text-[#173D32]">
         <div className="flex items-center justify-between gap-4">
           {/* Logo + Name */}
           <Link
             href="/"
             className="flex items-center gap-2.5 pl-2 pr-3 py-1 rounded-full group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <div className="flex items-center justify-center size-8 rounded-full bg-primary text-primary-foreground font-bold shadow-xs">
-              <Compass className="size-4.5 text-primary-foreground transition-transform duration-300 group-hover:rotate-45" />
+            <div className="flex items-center justify-center size-8 rounded-full bg-[#173D32] text-[#A3D977] font-bold shadow-xs">
+              <Compass className="size-4.5 transition-transform duration-300 group-hover:rotate-45" />
             </div>
-            <span className="font-heading font-bold text-base tracking-tight text-sky-50 whitespace-nowrap">
-              Career<span className="text-amber">Launch</span>
+            <span className="font-heading font-bold text-base tracking-tight text-[#173D32] whitespace-nowrap">
+              Career<span className="text-[#4E8C2B]">Launch</span>
             </span>
           </Link>
 
@@ -95,8 +95,8 @@ export function Navbar() {
                   className={cn(
                     "text-xs xl:text-sm font-medium transition-all duration-200 rounded-full px-3.5 py-1.5 whitespace-nowrap",
                     isActive
-                      ? "bg-nav-active text-nav-active-foreground font-semibold shadow-xs"
-                      : "text-sky-50/85 hover:text-sky-50 hover:bg-sky/10"
+                      ? "bg-[#EAF3E2] text-[#173D32] border border-[#C8DDB8] font-semibold shadow-2xs"
+                      : "text-[#173D32]/75 hover:text-[#173D32] hover:bg-[#EAF3E2]/60"
                   )}
                 >
                   {link.label}
@@ -109,7 +109,7 @@ export function Navbar() {
           <div className="flex items-center gap-2.5 shrink-0">
             {authLoading ? (
               <div className="flex items-center gap-2">
-                <div className="h-8 w-24 rounded-full bg-white/10 animate-pulse" />
+                <div className="h-8 w-24 rounded-full bg-slate-200/70 animate-pulse" />
               </div>
             ) : isLoggedIn ? (
               <div className="flex items-center gap-2 shrink-0">
@@ -121,14 +121,14 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="hidden sm:inline-flex items-center whitespace-nowrap shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-white/15 text-sky-100 hover:text-white hover:border-danger/50 hover:bg-danger/15 transition-colors cursor-pointer"
+                  className="hidden sm:inline-flex items-center whitespace-nowrap shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:text-danger hover:border-danger/40 hover:bg-danger/10 transition-colors cursor-pointer"
                 >
                   Sign Out
                 </button>
               </div>
             ) : (
               <>
-                <Link href="/login" className="hidden sm:inline-flex whitespace-nowrap shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full text-sky-50/90 hover:text-sky hover:bg-white/[0.06] transition-colors">
+                <Link href="/login" className="hidden sm:inline-flex whitespace-nowrap shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors">
                   Sign In
                 </Link>
                 <Link href="/register" className="hidden sm:inline-flex shrink-0">

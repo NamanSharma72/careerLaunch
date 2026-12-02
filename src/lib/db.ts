@@ -119,6 +119,7 @@ export interface StudentProfile {
   avatarUrl?: string;
   portfolioUrl?: string;
   githubUrl?: string;
+  leetcodeUrl?: string;
   linkedinUrl?: string;
   skills: SkillItem[];
   projects: ProjectItem[];

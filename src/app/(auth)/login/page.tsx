@@ -95,23 +95,27 @@ function LoginForm() {
 
       {/* Error or Rate Limit Alert */}
       {error && (
-        <div className="p-3.5 rounded-xl border border-danger/50 bg-danger/15 text-foreground text-xs space-y-1">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="size-4 text-danger shrink-0" />
-            <span className="font-semibold">{error}</span>
+        <div className="p-3.5 rounded-xl border border-[#A3D977] bg-[#EAF3E2] text-[#173D32] text-xs space-y-1.5">
+          <div className="flex items-start gap-2">
+            {needsVerification ? (
+              <Mail className="size-4 text-[#4E8C2B] shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="size-4 text-[#173D32] shrink-0 mt-0.5" />
+            )}
+            <span className="font-semibold leading-relaxed">{error}</span>
           </div>
           {remainingAttempts !== null && remainingAttempts > 0 && (
-            <p className="text-[11px] text-muted-foreground pl-6">
+            <p className="text-[11px] text-[#173D32]/80 pl-6">
               You have {remainingAttempts} attempt(s) remaining before account lockout.
             </p>
           )}
           {lockoutSeconds !== null && lockoutSeconds > 0 && (
-            <p className="text-[11px] text-danger font-medium pl-6">
+            <p className="text-[11px] text-[#173D32] font-medium pl-6">
               Account locked due to rate limiting. Retry in {lockoutSeconds}s.
             </p>
           )}
           {needsVerification && email.trim() && (
-            <div className="pl-6 pt-1 space-y-1">
+            <div className="pl-6 pt-0.5 space-y-1">
               <button
                 type="button"
                 disabled={resendingVerify}
@@ -132,12 +136,12 @@ function LoginForm() {
                     setResendingVerify(false);
                   }
                 }}
-                className="text-[11px] font-semibold text-amber hover:underline cursor-pointer disabled:opacity-50"
+                className="text-[11px] font-bold text-[#173D32] underline underline-offset-2 hover:text-[#4E8C2B] cursor-pointer disabled:opacity-50"
               >
                 {resendingVerify ? "Sending verification email..." : "Resend verification email →"}
               </button>
               {resendNotice && (
-                <p className="text-[11px] text-sky-200">{resendNotice}</p>
+                <p className="text-[11px] text-[#173D32]/85">{resendNotice}</p>
               )}
             </div>
           )}

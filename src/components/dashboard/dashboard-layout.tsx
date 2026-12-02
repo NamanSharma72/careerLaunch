@@ -20,19 +20,16 @@ export function DashboardLayout({
   className,
 }: DashboardLayoutProps) {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-navy font-body">
-      {/* Dark Sidebar */}
-      <React.Suspense fallback={<div className="w-16 h-full bg-navy shrink-0" />}>
+    <div data-theme="light" className="flex h-screen w-full overflow-hidden bg-[#FAFAF5] text-[#173D32] font-body">
+      {/* Sidebar */}
+      <React.Suspense fallback={<div className="w-16 h-full bg-white border-r border-[#DCEAD2] shrink-0" />}>
         <Sidebar role={role} />
       </React.Suspense>
 
-      {/* Main Column: Light theme surface for dense dashboards per Step 6 */}
-      <div
-        data-theme="light"
-        className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden bg-background text-foreground"
-      >
+      {/* Main Column */}
+      <div className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden bg-[#FAFAF5] text-[#173D32]">
         {/* Topbar */}
-        <React.Suspense fallback={<div className="h-16 w-full bg-navy border-b border-sky/15 shrink-0" />}>
+        <React.Suspense fallback={<div className="h-16 w-full bg-white/90 border-b border-[#DCEAD2] shrink-0" />}>
           <Topbar role={role} title={title} />
         </React.Suspense>
 

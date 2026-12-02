@@ -4,13 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  GraduationCap,
-  Users,
-  Briefcase,
-  Building2,
-  ArrowRight,
-  ArrowLeft,
-  CheckCircle2,
   Lock,
   Mail,
   User as UserIcon,
@@ -24,35 +17,14 @@ import { Label } from "@/components/ui/label";
 import { evaluatePasswordStrength } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 
-const ROLES = [
-  {
-    id: "student",
-    title: "Student",
-    badge: "Early Career & Grads",
-    icon: GraduationCap,
-    description: "Enrolled in college/university or recent graduate seeking internships, scholarships, and entry roles.",
-  },
-  {
-    id: "job_seeker",
-    title: "Job Seeker",
-    badge: "Experienced & Switchers",
-    icon: Briefcase,
-    description: "Experienced professional, fresh graduate, or career switcher seeking full-time jobs and industry transitions.",
-  },
-];
-
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialRole = searchParams.get("role") || "student";
   const redirectTarget = searchParams.get("redirect");
 
-  const [step, setStep] = React.useState<1 | 2>(1);
-  const [selectedRole, setSelectedRole] = React.useState<string>(initialRole);
-
-  // Form fields
-  const [name, setName] = React.useState("");
-  const [email, setEmail] = React.useState("");
+  // Form fields (prefill from homepage teaser if provided)
+  const [name, setName] = React.useState(searchParams.get("name") || "");
+  const [email, setEmail] = React.useState(searchParams.get("email") || "");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [termsAccepted, setTermsAccepted] = React.useState(false);
@@ -63,11 +35,6 @@ function RegisterForm() {
   const [error, setError] = React.useState<string | null>(null);
 
   const passwordStrength = evaluatePasswordStrength(password);
-
-  const handleNextStep = () => {
-    setError(null);
-    setStep(2);
-  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,7 +65,7 @@ function RegisterForm() {
           name,
           email,
           password,
-          role: selectedRole,
+          role: "student",
           termsAccepted: true,
         }),
       });
@@ -124,134 +91,23 @@ function RegisterForm() {
   };
 
   return (
-    <div className="w-full space-y-6">
-      {/* Step Indicator Header */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-          <span>{step === 1 ? "Step 1: Choose Your Role" : "Step 2: Account Credentials"}</span>
-          <span className="text-amber">Step {step} of 2</span>
-        </div>
-        <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-accent transition-all duration-300"
-            style={{ width: step === 1 ? "50%" : "100%" }}
-          />
-        </div>
-      </div>
-
+    <div className="w-full space-y-4">
       {error && (
-        <div className="p-3.5 rounded-xl border border-danger/50 bg-danger/15 text-foreground text-xs flex items-center gap-2.5">
+        <div className="p-3 rounded-xl border border-danger/50 bg-danger/15 text-foreground text-xs flex items-center gap-2.5">
           <AlertCircle className="size-4 text-danger shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* STEP 1: CHOOSE ROLE */}
-      {step === 1 && (
-        <div className="space-y-6">
-          <div className="space-y-1">
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Select Your Role
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Each stakeholder accesses specialized tools and workflows tailored to their objectives.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {ROLES.map((r) => {
-              const Icon = r.icon;
-              const isSelected = selectedRole === r.id;
-
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setSelectedRole(r.id)}
-                  className={cn(
-                    "text-left p-4 rounded-[18px] border transition-all duration-200 cursor-pointer flex flex-col justify-between space-y-3 relative group",
-                    isSelected
-                      ? "border-amber bg-white/[0.08] shadow-lg shadow-teal/15 ring-1 ring-amber"
-                      : "border-border bg-white/[0.03] hover:border-sky/40 hover:bg-white/[0.06]"
-                  )}
-                >
-                  <div className="flex items-center justify-between w-full">
-                    <div
-                      className={cn(
-                        "size-10 rounded-xl flex items-center justify-center transition-colors",
-                        isSelected ? "bg-primary text-primary-foreground" : "bg-white/[0.06] text-foreground"
-                      )}
-                    >
-                      <Icon className="size-5" />
-                    </div>
-
-                    <span
-                      className={cn(
-                        "text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider",
-                        isSelected
-                          ? "bg-amber/20 text-amber"
-                          : "bg-white/[0.06] text-muted-foreground group-hover:text-foreground"
-                      )}
-                    >
-                      {r.badge}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-heading font-bold text-base text-foreground">
-                        {r.title}
-                      </span>
-                      {isSelected && <CheckCircle2 className="size-4 text-amber" />}
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
-                      {r.description}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <PillButton
-            variant="primary"
-            size="lg"
-            className="w-full justify-center text-sm font-semibold shadow-md cursor-pointer"
-            onClick={handleNextStep}
-            icon={<ArrowRight className="size-4" />}
-          >
-            Continue as {ROLES.find((r) => r.id === selectedRole)?.title}
-          </PillButton>
-
-          <p className="text-center text-xs text-muted-foreground">
-            Already have an account?{" "}
-            <Link href="/login" className="text-link hover:underline font-semibold">
-              Sign In
-            </Link>
+      <form onSubmit={handleRegister} className="space-y-3.5">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+            Create Your Account
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Set up your CareerLaunch workspace for job discovery, Skill Gap, ATS checks, and Interview Prep.
           </p>
         </div>
-      )}
-
-      {/* STEP 2: CREDENTIALS & VALIDATION */}
-      {step === 2 && (
-        <form onSubmit={handleRegister} className="space-y-5">
-          <div className="space-y-1">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-1 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span>Change Role ({ROLES.find((r) => r.id === selectedRole)?.title})</span>
-            </button>
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Create Your Account
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Set up your profile credentials for the{" "}
-              <span className="text-amber capitalize">{selectedRole}</span> portal.
-            </p>
-          </div>
 
           {/* Full Name */}
           <div className="space-y-1.5">
@@ -284,11 +140,7 @@ function RegisterForm() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={
-                  selectedRole === "job_seeker"
-                    ? "name@example.com"
-                    : "student@university.edu"
-                }
+                placeholder="name@university.edu"
                 className="pl-10 h-11 bg-white/[0.05] border-border text-foreground placeholder:text-muted-foreground/80 rounded-xl focus:border-ring"
               />
             </div>
@@ -431,7 +283,6 @@ function RegisterForm() {
             </Link>
           </p>
         </form>
-      )}
     </div>
   );
 }

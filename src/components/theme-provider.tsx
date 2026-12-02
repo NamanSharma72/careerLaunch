@@ -36,18 +36,18 @@ function subscribe(listener: () => void) {
 }
 
 function getSnapshot(): Theme {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
     const val = localStorage.getItem(THEME_STORAGE_KEY);
     if (val === "light" || val === "dark") return val;
   } catch {
     // fallback
   }
-  return "dark";
+  return "light";
 }
 
 function getServerSnapshot(): Theme {
-  return "dark";
+  return "light";
 }
 
 export interface ThemeProviderProps {

@@ -47,18 +47,20 @@ export interface ApplicationDto {
   appliedAt: string;
   updatedAt: string;
   coverNote: string | null;
+  followUpDate?: string | null;
+  isExternal?: boolean;
   resumeId: string | null;
   history: ApplicationHistoryEntry[];
   opportunity?: ApplicationOpportunitySnapshot;
 }
 
 const ALLOWED_TRANSITIONS: Record<ApplicationLifecycleStatus, ApplicationLifecycleStatus[]> = {
-  SUBMITTED: ["UNDER_REVIEW", "WITHDRAWN", "REJECTED", "INTERVIEWING"],
-  UNDER_REVIEW: ["INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN"],
-  INTERVIEWING: ["OFFERED", "REJECTED", "WITHDRAWN"],
-  OFFERED: ["WITHDRAWN", "REJECTED"],
-  REJECTED: [], // Terminal
-  WITHDRAWN: [], // Terminal
+  SUBMITTED: ["UNDER_REVIEW", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN"],
+  UNDER_REVIEW: ["SUBMITTED", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN"],
+  INTERVIEWING: ["SUBMITTED", "UNDER_REVIEW", "OFFERED", "REJECTED", "WITHDRAWN"],
+  OFFERED: ["SUBMITTED", "UNDER_REVIEW", "INTERVIEWING", "REJECTED", "WITHDRAWN"],
+  REJECTED: ["SUBMITTED", "UNDER_REVIEW", "INTERVIEWING"],
+  WITHDRAWN: ["SUBMITTED"],
 };
 
 function readDbStore(): any {
@@ -162,17 +164,79 @@ export class ApplicationTrackingService {
       opportunity: {
         id: opportunity.id,
         title: opportunity.title,
-        employer: opportunity.employer,
+        employer: opportunity.employer || opportunity.org || opportunity.company || "Company",
         location: opportunity.location,
         workplaceType: opportunity.workplaceType || null,
         status: opportunity.status || "ACTIVE",
-        applicationUrl: opportunity.applicationUrl,
+        applicationUrl: opportunity.applicationUrl || opportunity.sourceUrl || "",
         deadline: opportunity.deadline || null,
       },
     };
 
     // Increment applicant count on opportunity
     opportunity.applicantCount = (opportunity.applicantCount || 0) + 1;
+
+    db.applications.push(newApp);
+    this.saveStore(db);
+
+    return newApp;
+  }
+
+  /**
+   * Logs an external job application (e.g., LinkedIn, company career portal) into the tracker.
+   */
+  async submitExternalApplication(
+    studentId: string,
+    payload: {
+      title: string;
+      employer: string;
+      location?: string;
+      applicationUrl?: string;
+      status?: ApplicationLifecycleStatus;
+      coverNote?: string | null;
+      followUpDate?: string | null;
+    }
+  ): Promise<ApplicationDto> {
+    if (!studentId || !payload.title.trim() || !payload.employer.trim()) {
+      throw new Error("Role title and company name are required.");
+    }
+
+    const db = this.getStore();
+    db.applications = db.applications || [];
+
+    const nowIso = new Date().toISOString();
+    const initialStatus: ApplicationLifecycleStatus = payload.status || "SUBMITTED";
+    const extId = `ext_${randomUUID().substring(0, 8)}`;
+
+    const newApp: ApplicationDto = {
+      id: `app_${randomUUID().substring(0, 8)}`,
+      studentId,
+      opportunityId: extId,
+      status: initialStatus,
+      appliedAt: nowIso,
+      updatedAt: nowIso,
+      coverNote: payload.coverNote?.trim() || null,
+      followUpDate: payload.followUpDate?.trim() || null,
+      isExternal: true,
+      resumeId: null,
+      history: [
+        {
+          status: initialStatus,
+          timestamp: nowIso,
+          note: `Logged external application for ${payload.title.trim()} at ${payload.employer.trim()}.`,
+        },
+      ],
+      opportunity: {
+        id: extId,
+        title: payload.title.trim(),
+        employer: payload.employer.trim(),
+        location: payload.location?.trim() || "Remote / Unspecified",
+        workplaceType: null,
+        status: "ACTIVE",
+        applicationUrl: payload.applicationUrl?.trim() || "",
+        deadline: null,
+      },
+    };
 
     db.applications.push(newApp);
     this.saveStore(db);
@@ -200,11 +264,11 @@ export class ApplicationTrackingService {
         ? {
             id: opp.id,
             title: opp.title,
-            employer: opp.employer,
+            employer: opp.employer || opp.org || opp.company || "Company",
             location: opp.location,
             workplaceType: opp.workplaceType || null,
             status: opp.status || "ACTIVE",
-            applicationUrl: opp.applicationUrl,
+            applicationUrl: opp.applicationUrl || opp.sourceUrl || "",
             deadline: opp.deadline || null,
           }
         : a.opportunity;
@@ -217,6 +281,8 @@ export class ApplicationTrackingService {
         appliedAt: a.appliedAt || a.createdAt || new Date().toISOString(),
         updatedAt: a.updatedAt || a.appliedAt || new Date().toISOString(),
         coverNote: a.coverNote || null,
+        followUpDate: a.followUpDate || null,
+        isExternal: Boolean(a.isExternal),
         resumeId: a.resumeId || null,
         history: a.history || [
           {
@@ -281,6 +347,42 @@ export class ApplicationTrackingService {
       timestamp: nowIso,
       note: note || `Status transitioned to ${newStatus}.`,
     });
+
+    this.saveStore(db);
+
+    const fullApp = await this.getApplicationById(studentId, applicationId);
+    return fullApp!;
+  }
+
+  /**
+   * Updates notes and follow-up date on an existing application.
+   */
+  async updateApplicationDetails(
+    studentId: string,
+    applicationId: string,
+    updates: { coverNote?: string | null; followUpDate?: string | null }
+  ): Promise<ApplicationDto> {
+    const db = this.getStore();
+    db.applications = db.applications || [];
+
+    const app = db.applications.find(
+      (a: any) =>
+        a.id === applicationId &&
+        (a.studentId === studentId || a.userId === studentId)
+    );
+
+    if (!app) {
+      throw new Error(`Application '${applicationId}' not found for authenticated student.`);
+    }
+
+    const nowIso = new Date().toISOString();
+    if (updates.coverNote !== undefined) {
+      app.coverNote = updates.coverNote;
+    }
+    if (updates.followUpDate !== undefined) {
+      app.followUpDate = updates.followUpDate;
+    }
+    app.updatedAt = nowIso;
 
     this.saveStore(db);
 

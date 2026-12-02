@@ -100,25 +100,76 @@ function OpportunityDetailContent() {
     setPromptOpen(true);
   };
 
+  const [promptSubmitting, setPromptSubmitting] = React.useState(false);
+  const [promptError, setPromptError] = React.useState<string | null>(null);
+  const [promptMessage, setPromptMessage] = React.useState<string>("Recorded on your Application Tracker!");
+
   const recordSelfReportedStatus = async (status: "applied" | "saved" | "remind") => {
+    if (status === "remind") {
+      setPromptOpen(false);
+      setPromptError(null);
+      return;
+    }
+
+    setPromptSubmitting(true);
+    setPromptError(null);
+
     try {
-      await fetch(`/api/student/applications`, {
+      if (status === "saved") {
+        if (!bookmarked) {
+          const res = await fetch(`/api/opportunities/${id}/bookmark`, { method: "POST" });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            setPromptError(data.error || "Could not save this opportunity.");
+            return;
+          }
+          setBookmarked(Boolean(data.bookmarked));
+        }
+        setPromptMessage("Saved to your Saved Opportunities!");
+        setPromptSaved(true);
+        setTimeout(() => {
+          setPromptOpen(false);
+          setPromptSaved(false);
+        }, 1400);
+        return;
+      }
+
+      const res = await fetch(`/api/student/applications`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           opportunityId: id,
-          status: status === "applied" ? "Applied" : "Saved",
-          confirmationSource: "self_reported",
-          notes: trackingNotes,
+          coverNote: trackingNotes.trim() || null,
         }),
       });
+      const data = await res.json();
+
+      if (res.status === 409) {
+        setPromptMessage("Already tracked in your Application Tracker!");
+        setPromptSaved(true);
+        setTimeout(() => {
+          setPromptOpen(false);
+          setPromptSaved(false);
+        }, 1600);
+        return;
+      }
+
+      if (!res.ok || !data.success) {
+        setPromptError(data.error || "Could not record application. Please sign in as a student.");
+        return;
+      }
+
+      setPromptMessage("Added to your Application Tracker!");
       setPromptSaved(true);
       setTimeout(() => {
         setPromptOpen(false);
         setPromptSaved(false);
+        setTrackingNotes("");
       }, 1500);
     } catch {
-      setPromptOpen(false);
+      setPromptError("Network error while updating tracker.");
+    } finally {
+      setPromptSubmitting(false);
     }
   };
 
@@ -414,53 +465,80 @@ function OpportunityDetailContent() {
       {/* "DID YOU APPLY?" FRIENDLY EXTERNAL TRACKING PROMPT (Chunk 6)  */}
       {/* ============================================================== */}
       {promptOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-navy-950 rounded-3xl border border-sky/20 max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <div className="flex items-center gap-2">
-                <Send className="size-5 text-amber" />
-                <h3 className="font-heading text-base font-bold text-foreground">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#173D32]/40 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={() => setPromptOpen(false)}
+        >
+          <div
+            className="bg-white rounded-3xl border border-[#DCEAD2] max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-5 text-[#173D32]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#DCEAD2] pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] flex items-center justify-center">
+                  <Send className="size-4 text-[#4E8C2B]" />
+                </div>
+                <h3 className="font-heading text-base font-bold text-[#173D32]">
                   Track Your Application
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPromptOpen(false)}
-                className="text-muted-foreground hover:text-foreground p-1"
+                aria-label="Close modal"
+                className="size-8 rounded-full flex items-center justify-center text-[#173D32]/60 hover:text-[#173D32] hover:bg-[#FAFAF5] cursor-pointer transition-colors"
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              We just opened <strong>{opp.org}</strong> in a new tab. Did you submit your application on their site?
+            <p className="text-xs text-[#173D32]/75 leading-relaxed">
+              We just opened <strong className="text-[#173D32]">{opp.org}</strong> in a new tab. Did you submit your application on their site?
             </p>
 
             <textarea
-              placeholder="Add optional notes (e.g. customized resume, contact person, submission ID)..."
+              placeholder="Add optional notes (e.g. customized resume, referral contact, submission ID)..."
               value={trackingNotes}
               onChange={(e) => setTrackingNotes(e.target.value)}
-              className="w-full text-xs p-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-foreground focus:outline-hidden focus:border-sky/40 resize-none h-20"
+              className="w-full text-xs p-3.5 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32] placeholder:text-[#173D32]/45 focus:outline-hidden focus:bg-white focus:border-[#A3D977] focus:ring-2 focus:ring-[#A3D977]/30 resize-none h-24 transition-all"
             />
 
+            {promptError && (
+              <div className="p-3 rounded-xl bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32] text-xs flex items-center gap-2">
+                <AlertCircle className="size-4 text-[#4E8C2B] shrink-0" />
+                <span>{promptError}</span>
+              </div>
+            )}
+
             {promptSaved ? (
-              <div className="p-3 rounded-xl bg-teal/20 text-teal text-xs text-center font-semibold">
-                Recorded on your Application Tracker!
+              <div className="p-3.5 rounded-2xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] text-xs text-center font-semibold space-y-1.5">
+                <div className="flex items-center justify-center gap-1.5">
+                  <CheckCircle2 className="size-4 text-[#4E8C2B]" />
+                  <span>{promptMessage}</span>
+                </div>
+                <Link
+                  href="/student/applications"
+                  className="inline-block text-[11px] font-bold text-[#4E8C2B] hover:underline"
+                >
+                  Open Application Tracker &rarr;
+                </Link>
               </div>
             ) : (
-              <div className="flex flex-col gap-2 pt-2">
+              <div className="flex flex-col gap-2.5 pt-1">
                 <PillButton
                   variant="primary"
                   size="md"
+                  disabled={promptSubmitting}
                   className="w-full justify-center"
                   onClick={() => recordSelfReportedStatus("applied")}
                 >
-                  Yes, Mark as Applied (Self-Reported)
+                  {promptSubmitting ? "Saving..." : "Yes, Mark as Applied"}
                 </PillButton>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <PillButton
                     variant="secondary"
                     size="sm"
+                    disabled={promptSubmitting}
                     className="w-full justify-center text-xs"
                     onClick={() => recordSelfReportedStatus("saved")}
                   >
@@ -469,6 +547,7 @@ function OpportunityDetailContent() {
                   <PillButton
                     variant="secondary"
                     size="sm"
+                    disabled={promptSubmitting}
                     className="w-full justify-center text-xs"
                     onClick={() => recordSelfReportedStatus("remind")}
                   >

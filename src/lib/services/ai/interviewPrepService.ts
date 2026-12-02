@@ -370,7 +370,7 @@ Return ONLY valid JSON matching:
   "score": number (integer 1-10),
   "strengths": string[] (2-3 things done well),
   "improvements": string[] (2-3 specific ways to make the answer stronger),
-  "improvedAnswer": string (a concise, polished rewrite of the candidate's answer tailored to this role)
+  "improvedAnswer": string (a concise, natural spoken-interview answer in 4-6 clean sentences using plain prose—no markdown asterisks or long checklists)
 }`;
 
     const userPrompt = `ROLE: ${params.opp.title} at ${params.opp.employer}
