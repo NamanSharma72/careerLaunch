@@ -3,14 +3,22 @@ import { callGroqJson, normalizeSkillKey } from "./skillGapAnalyzer";
 import type { StoredResumePayload } from "./resumeTextExtractor";
 
 const BulletRewriteSchema = z.object({
+  section: z.string().optional(),
   original: z.string(),
   improved: z.string(),
   reason: z.string(),
 });
 
+const KeywordPlacementSchema = z.object({
+  keyword: z.string(),
+  action: z.enum(["add_to_existing", "learn_first"]).default("learn_first"),
+  suggestion: z.string(),
+});
+
 const GroqAtsSchema = z.object({
   summary: z.string().default(""),
   bulletRewrites: z.array(BulletRewriteSchema).default([]),
+  keywordPlacements: z.array(KeywordPlacementSchema).default([]),
   roleSpecificTips: z.array(z.string()).default([]),
 });
 
@@ -37,9 +45,15 @@ export interface ResumeAtsAnalysisResult {
   hygieneChecks: AtsHygieneCheck[];
   summary: string;
   bulletRewrites: Array<{
+    section?: string;
     original: string;
     improved: string;
     reason: string;
+  }>;
+  keywordPlacements: Array<{
+    keyword: string;
+    action: "add_to_existing" | "learn_first";
+    suggestion: string;
   }>;
   roleSpecificTips: string[];
 }
@@ -57,13 +71,22 @@ function resumeContainsSkill(resumeText: string, normalizedResumeTokens: Set<str
   if (!trimmed) return false;
 
   const normalizedKey = normalizeSkillKey(trimmed);
-  if (normalizedKey && normalizedResumeTokens.has(normalizedKey)) {
-    return true;
+  if (normalizedKey) {
+    if (normalizedResumeTokens.has(normalizedKey)) {
+      return true;
+    }
+    if (normalizedKey.length >= 6) {
+      for (const token of normalizedResumeTokens) {
+        if (token.length >= 6 && (token.includes(normalizedKey) || normalizedKey.includes(token))) {
+          return true;
+        }
+      }
+    }
   }
 
   const lowerResume = resumeText.toLowerCase();
   const lowerSkill = trimmed.toLowerCase();
-  if (lowerSkill.length <= 2) {
+  if (lowerSkill.length <= 4) {
     const escaped = lowerSkill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, "i").test(lowerResume);
   }
@@ -73,13 +96,17 @@ function resumeContainsSkill(resumeText: string, normalizedResumeTokens: Set<str
 function buildNormalizedTokenSet(text: string): Set<string> {
   const tokens = new Set<string>();
   const words = text.split(/[\s,;|/()[\]{}]+/).filter(Boolean);
-  for (const w of words) {
-    const key = normalizeSkillKey(w);
+  for (let i = 0; i < words.length; i++) {
+    const key = normalizeSkillKey(words[i]);
     if (key) tokens.add(key);
-  }
-  for (let i = 0; i < words.length - 1; i++) {
-    const bigram = normalizeSkillKey(`${words[i]} ${words[i + 1]}`);
-    if (bigram) tokens.add(bigram);
+    if (i < words.length - 1) {
+      const bigram = normalizeSkillKey(`${words[i]} ${words[i + 1]}`);
+      if (bigram) tokens.add(bigram);
+    }
+    if (i < words.length - 2) {
+      const trigram = normalizeSkillKey(`${words[i]} ${words[i + 1]} ${words[i + 2]}`);
+      if (trigram) tokens.add(trigram);
+    }
   }
   return tokens;
 }
@@ -89,7 +116,9 @@ function runHygieneChecks(resumeText: string, wordCount: number): AtsHygieneChec
   const hasProfileLink = /(github\.com|linkedin\.com|https?:\/\/)/i.test(resumeText);
 
   const metricMatches =
-    resumeText.match(/\b\d+(?:\.\d+)?\s*(?:%|ms|s|x|k|m|users|requests|projects|hours|days)\b/gi) || [];
+    resumeText.match(
+      /(?:\$\d+(?:\.\d+)?[km]?|\b\d+(?:\.\d+)?\+?\s*(?:%|ms|s|x|k|m|users|requests|projects|hours|days|students|clients|records|tests|problems|apis|endpoints)\b)/gi
+    ) || [];
 
   const lower = resumeText.toLowerCase();
   const hasSections =
@@ -98,6 +127,16 @@ function runHygieneChecks(resumeText: string, wordCount: number): AtsHygieneChec
     /(skills|technologies|tech stack)/i.test(lower);
 
   const goodLength = wordCount >= 200 && wordCount <= 900;
+
+  const weakPhraseMatches =
+    resumeText.match(/\b(?:responsible for|worked on|helped with|assisted in)\b/gi) || [];
+  const lines = resumeText
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const tinyLines = lines.filter((l) => l.split(/\s+/).length <= 2).length;
+  const highFragmentation = lines.length >= 15 && tinyLines / lines.length > 0.5;
+  const cleanFormattingAndVerbs = weakPhraseMatches.length <= 1 && !highFragmentation;
 
   return [
     {
@@ -136,6 +175,16 @@ function runHygieneChecks(resumeText: string, wordCount: number): AtsHygieneChec
         ? `Too brief (${wordCount} words). Expand project impact and technical stack details.`
         : `Long resume (${wordCount} words). Trim older bullets to stay crisp and scannable.`,
     },
+    {
+      id: "verbs_parsability",
+      label: "Action Verbs & Layout Parsability",
+      passed: cleanFormattingAndVerbs,
+      detail: cleanFormattingAndVerbs
+        ? "Clean single-flow text extraction with strong action-oriented phrasing."
+        : highFragmentation
+        ? "Extracted text is heavily fragmented (often caused by multi-column tables/text boxes). Use a clean single-column layout."
+        : `Found ${weakPhraseMatches.length} passive phrases ("worked on", "responsible for"). Replace with strong action verbs (Built, Engineered, Automated).`,
+    },
   ];
 }
 
@@ -148,16 +197,18 @@ function buildDeterministicRewrites(
 
   if (topMissing.length > 0) {
     rewrites.push({
+      section: "Projects / Experience",
       original: "Built a web application using modern technologies for my college project.",
-      improved: `Engineered a full-stack application using ${topMissing.slice(0, 2).join(" and ")}, reducing API response latency by 30% across 500+ test requests.`,
-      reason: `Replaces generic phrasing with concrete action verbs, a measurable outcome, and missing keywords (${topMissing.slice(0, 2).join(", ")}).`,
+      improved: `Engineered a full-stack application using ${topMissing.slice(0, 2).join(" and ")}, improving response latency by [X%] across [N+] requests.`,
+      reason: `Replaces generic phrasing with an action verb, metric placeholders (fill in your real numbers), and target keywords (${topMissing.slice(0, 2).join(", ")}).`,
     });
   }
 
   rewrites.push({
+    section: "Experience / Teamwork",
     original: "Worked with team members to test and deploy backend features.",
-    improved: `Collaborated in an agile team to build, test, and ship production features for ${jobTitle}-aligned workflows with automated checks and clean documentation.`,
-    reason: "Highlights ownership, delivery speed, and engineering rigor expected by ATS and recruiters.",
+    improved: `Collaborated across engineering and product teams to build, test, and ship ${jobTitle}-aligned features with automated checks and clean documentation.`,
+    reason: "Replaces passive phrasing ('Worked with') with ownership and engineering rigor expected by ATS and recruiters.",
   });
 
   return rewrites;
@@ -183,7 +234,7 @@ export async function analyzeResumeAts(params: {
   extractor: "pdf" | "docx" | "text";
 }): Promise<ResumeAtsAnalysisResult> {
   const { userId, opportunity, resumeMeta, resumeText, wordCount, extractor } = params;
-  const cacheKey = `${userId}:${opportunity.id}:${resumeMeta.uploadedAt || resumeMeta.fileName}`;
+  const cacheKey = `v2:${userId}:${opportunity.id}:${resumeMeta.uploadedAt || resumeMeta.fileName}`;
   const cached = ATS_CACHE.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.result;
@@ -235,6 +286,18 @@ export async function analyzeResumeAts(params: {
     [...missingRequiredKeywords, ...missingPreferredKeywords],
     opportunity.title
   );
+  let keywordPlacements: ResumeAtsAnalysisResult["keywordPlacements"] = [
+    ...missingRequiredKeywords.slice(0, 3).map((kw) => ({
+      keyword: kw,
+      action: "learn_first" as const,
+      suggestion: `Only add "${kw}" to your resume after building or contributing to a concrete project/task using it.`,
+    })),
+    ...missingPreferredKeywords.slice(0, 2).map((kw) => ({
+      keyword: kw,
+      action: "learn_first" as const,
+      suggestion: `Bonus keyword for ${opportunity.title}: showcase "${kw}" in a project bullet if you have hands-on experience.`,
+    })),
+  ];
   let roleSpecificTips = [
     missingRequiredKeywords.length > 0
       ? `Weave ${missingRequiredKeywords.slice(0, 4).join(", ")} naturally into your Projects or Experience bullets where you have hands-on work.`
@@ -243,32 +306,47 @@ export async function analyzeResumeAts(params: {
     "Ensure your resume uses plain single-column text formatting so ATS parsers read all headings cleanly.",
   ];
 
+  const cleanJobDesc = (opportunity.description || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 3600);
+
   try {
-    const systemPrompt = `You are a senior technical recruiter and ATS optimization coach.
+    const systemPrompt = `You are a sharp, honest senior technical recruiter and ATS optimization coach.
 Compare the candidate's resume text against the target job and return ONLY valid JSON:
 {
-  "summary": string (2 concise sentences assessing ATS fit and biggest opportunity),
+  "summary": string (2 concise sentences assessing real ATS fit, strengths, and top priority),
   "bulletRewrites": [
     {
-      "original": string (quote or closely paraphrase an actual weak/generic line from the resume),
-      "improved": string (stronger ATS-optimized rewrite with action verb, measurable impact, and relevant missing keywords ONLY if truthful to the context),
+      "section": string (e.g., "Experience · Nielsen" or "Project · CareerLaunch"),
+      "original": string (quote an actual weak/generic line from the candidate's resume),
+      "improved": string (stronger ATS-optimized rewrite with action verb and relevant keywords ONLY if truthful to that project/role — NEVER invent fake numbers; use [X%] or [N+] placeholders if the resume lacks a metric),
       "reason": string (1 short sentence explaining why this improves ATS & recruiter impact)
     }
   ] (2 to 3 items),
-  "roleSpecificTips": string[] (3 to 4 concrete, role-specific resume edits)
+  "keywordPlacements": [
+    {
+      "keyword": string (one of the missing required/preferred keywords),
+      "action": "add_to_existing" | "learn_first",
+      "suggestion": string (if "add_to_existing", name the exact resume project/experience where it belongs honestly; if "learn_first", advise NOT to fake it and suggest how to gain proof first)
+    }
+  ] (up to 5 items covering the top missing keywords),
+  "roleSpecificTips": string[] (3 to 4 concrete, role-specific resume edits referencing actual resume sections)
 }`;
 
     const userPrompt = `TARGET ROLE: ${opportunity.title} at ${opportunity.org}
 REQUIRED SKILLS: ${opportunity.requiredSkills.join(", ") || "None listed"}
 PREFERRED SKILLS: ${opportunity.preferredSkills.join(", ") || "None listed"}
+MATCHED KEYWORDS: ${matchedKeywords.join(", ") || "None"}
 MISSING REQUIRED KEYWORDS: ${missingRequiredKeywords.join(", ") || "None"}
 MISSING PREFERRED KEYWORDS: ${missingPreferredKeywords.join(", ") || "None"}
 
-JOB DESCRIPTION EXCERPT:
-${opportunity.description.slice(0, 1400)}
+JOB DESCRIPTION:
+${cleanJobDesc || "No detailed description provided."}
 
 CANDIDATE RESUME TEXT (${wordCount} words):
-${resumeText.slice(0, 3500)}`;
+${resumeText.slice(0, 3800)}`;
 
     const raw = await callGroqJson(systemPrompt, userPrompt);
     if (raw) {
@@ -277,6 +355,7 @@ ${resumeText.slice(0, 3500)}`;
         poweredBy = "groq";
         if (parsed.data.summary.trim()) summary = parsed.data.summary.trim();
         if (parsed.data.bulletRewrites.length > 0) bulletRewrites = parsed.data.bulletRewrites.slice(0, 3);
+        if (parsed.data.keywordPlacements.length > 0) keywordPlacements = parsed.data.keywordPlacements.slice(0, 5);
         if (parsed.data.roleSpecificTips.length > 0) roleSpecificTips = parsed.data.roleSpecificTips.slice(0, 4);
       }
     }
@@ -300,6 +379,7 @@ ${resumeText.slice(0, 3500)}`;
     hygieneChecks,
     summary,
     bulletRewrites,
+    keywordPlacements,
     roleSpecificTips,
   };
 

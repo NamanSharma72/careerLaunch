@@ -11,7 +11,9 @@ const JobRequirementsSchema = z.object({
 const SkillGapActionSchema = z.object({
   title: z.string(),
   type: z.enum(["learn", "project", "resume"]).default("learn"),
-  timeframe: z.string().default("1-2 weeks"),
+  timeframe: z.string().default("1 week"),
+  targetSkill: z.string().optional(),
+  deliverable: z.string().optional(),
   description: z.string(),
 });
 
@@ -33,6 +35,8 @@ export interface SkillGapAnalysisResult extends OpportunityMatchResult {
     title: string;
     type: "learn" | "project" | "resume";
     timeframe: string;
+    targetSkill?: string;
+    deliverable?: string;
     description: string;
   }>;
 }
@@ -76,8 +80,24 @@ const SKILL_ALIASES: Record<string, string> = {
   dotnet: "net",
   "c++": "cpp",
   technicalcommunication: "communication",
+  englishcommunication: "communication",
+  verbalcommunication: "communication",
+  writtencommunication: "communication",
   communicaiton: "communication",
   communications: "communication",
+  restapi: "restapi",
+  restfulapi: "restapi",
+  restfulapis: "restapi",
+  restapis: "restapi",
+  amazonwebservices: "aws",
+  googlecloud: "gcp",
+  googlecloudplatform: "gcp",
+  ml: "machinelearning",
+  ai: "artificialintelligence",
+  oop: "objectorientedprogramming",
+  oops: "objectorientedprogramming",
+  mssql: "sqlserver",
+  tailwindcss: "tailwind",
 };
 
 export function normalizeSkillKey(skill: string): string {
@@ -86,6 +106,19 @@ export function normalizeSkillKey(skill: string): string {
     .replace(/[^a-z0-9+#]/g, "")
     .replace(/skills?$/, "");
   return SKILL_ALIASES[base] || base;
+}
+
+function hasCandidateSkill(key: string, candidateSkillMap: Map<string, string>): boolean {
+  if (!key) return false;
+  if (candidateSkillMap.has(key)) return true;
+  if (key.length >= 6) {
+    for (const candKey of candidateSkillMap.keys()) {
+      if (candKey.length >= 6 && (candKey.includes(key) || key.includes(candKey))) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function getCandidateGroqModels(): string[] {
@@ -155,9 +188,9 @@ function dedupeSkills(skills: string[]): string[] {
  * Extracts and caches the canonical required & preferred skills for a job posting
  * once per opportunityId so subsequent skill additions compare against a fixed baseline.
  */
-async function getFixedJobRequirements(
+export async function getFixedJobRequirements(
   opp: GroqFitOpportunityContext,
-  baseResult: OpportunityMatchResult,
+  baseResult: OpportunityMatchResult | null | undefined,
   cleanDesc: string
 ): Promise<{ requiredSkills: string[]; preferredSkills: string[]; poweredBy: "groq" | "deterministic" }> {
   const cached = JOB_REQUIREMENTS_CACHE.get(opp.id);
@@ -167,8 +200,8 @@ async function getFixedJobRequirements(
 
   const fallbackRequired = dedupeSkills([
     ...(opp.skills || []),
-    ...(baseResult.skillAnalysis?.matchedRequiredSkills || []),
-    ...(baseResult.skillAnalysis?.missingRequiredSkills || []),
+    ...(baseResult?.skillAnalysis?.matchedRequiredSkills || []),
+    ...(baseResult?.skillAnalysis?.missingRequiredSkills || []),
   ]);
 
   try {
@@ -259,21 +292,27 @@ function buildDeterministicNarrative(
     actionPlan.push({
       title: `Bridge core skills: ${missingRequiredSkills.slice(0, 3).join(", ")}`,
       type: "learn",
-      timeframe: "1-2 weeks",
-      description: `Review core concepts and build hands-on familiarity with ${missingRequiredSkills.slice(0, 3).join(", ")} as required for ${opp.title}.`,
+      timeframe: "1 week",
+      targetSkill: missingRequiredSkills.slice(0, 3).join(", "),
+      deliverable: `Working code samples or notes covering ${missingRequiredSkills.slice(0, 3).join(", ")}.`,
+      description: `Focus on practical fundamentals of ${missingRequiredSkills.slice(0, 3).join(", ")} as applied in ${opp.title} workflows.`,
     });
     actionPlan.push({
-      title: `Build a portfolio mini-project for ${opp.title}`,
+      title: `Extend an existing project for ${opp.title}`,
       type: "project",
-      timeframe: "2 weeks",
-      description: `Create a focused project combining ${[...matchedSkills.slice(0, 2), ...missingRequiredSkills.slice(0, 2)].filter(Boolean).join(" + ") || opp.title} with measurable results.`,
+      timeframe: "1 weekend",
+      targetSkill: missingRequiredSkills.slice(0, 2).join(", "),
+      deliverable: "Updated GitHub repo + README showing measurable output.",
+      description: `Upgrade one of your current projects by integrating ${missingRequiredSkills.slice(0, 2).join(" & ")} alongside ${matchedSkills.slice(0, 2).join(", ") || "your existing stack"}.`,
     });
   }
   actionPlan.push({
-    title: "Tailor your resume bullets to role keywords",
+    title: "Tailor resume bullets to role keywords",
     type: "resume",
     timeframe: "1-2 days",
-    description: `Highlight concrete metrics and tools from your projects that align with ${opp.title} at ${opp.employer}.`,
+    targetSkill: "ATS & Role Alignment",
+    deliverable: "2-3 updated resume bullets with metrics matching this job description.",
+    description: `Rewrite your top project/internship bullets to highlight concrete metrics and tools aligned with ${opp.title} at ${opp.employer}.`,
   });
 
   return {
@@ -309,13 +348,22 @@ export async function analyzeSkillGapWithGroq(
   // 1. Get fixed job requirements (cached per opportunityId)
   const jobReqs = await getFixedJobRequirements(opp, baseResult, cleanDesc);
 
-  // 2. Build normalized candidate skill lookup
+  // 2. Build normalized candidate skill lookup (profile skills + project technologies)
   const candidateSkillMap = new Map<string, string>();
   for (const s of student.skills) {
     const trimmed = s.trim();
     const key = normalizeSkillKey(trimmed);
     if (key && !candidateSkillMap.has(key)) {
       candidateSkillMap.set(key, trimmed);
+    }
+  }
+  for (const p of student.projects || []) {
+    for (const tech of p.technologies || []) {
+      const trimmed = tech.trim();
+      const key = normalizeSkillKey(trimmed);
+      if (key && !candidateSkillMap.has(key)) {
+        candidateSkillMap.set(key, trimmed);
+      }
     }
   }
 
@@ -326,7 +374,7 @@ export async function analyzeSkillGapWithGroq(
 
   for (const reqSkill of jobReqs.requiredSkills) {
     const key = normalizeSkillKey(reqSkill);
-    if (key && candidateSkillMap.has(key)) {
+    if (hasCandidateSkill(key, candidateSkillMap)) {
       matchedMap.set(key, reqSkill);
     } else if (key) {
       missingRequiredSkills.push(reqSkill);
@@ -335,7 +383,7 @@ export async function analyzeSkillGapWithGroq(
 
   for (const prefSkill of jobReqs.preferredSkills) {
     const key = normalizeSkillKey(prefSkill);
-    if (key && candidateSkillMap.has(key)) {
+    if (hasCandidateSkill(key, candidateSkillMap)) {
       if (!matchedMap.has(key)) matchedMap.set(key, prefSkill);
     } else if (key) {
       missingPreferredSkills.push(prefSkill);
@@ -360,8 +408,9 @@ export async function analyzeSkillGapWithGroq(
   const academicFitScore = baseResult.breakdown?.academicFitScore ?? 0;
   const preferencesScore = baseResult.breakdown?.preferencesScore ?? 0;
 
-  // 5. Qualitative coaching narrative (cached per user + opportunityId)
-  const narrativeKey = `narrative::${student.userId}::${opp.id}`;
+  // 5. Qualitative coaching narrative (cached per user + opportunityId + matched count + resume)
+  const resumeStamp = student.resumeUpdatedAt || (student.resumeText ? `len${student.resumeText.length}` : "none");
+  const narrativeKey = `v2::${student.userId}::${opp.id}::${matchedSkills.length}::${resumeStamp}`;
   let narrative = NARRATIVE_CACHE.get(narrativeKey);
 
   if (!narrative || narrative.expiresAt <= Date.now()) {
@@ -378,24 +427,71 @@ export async function analyzeSkillGapWithGroq(
       initialOverall
     );
 
+    const resumeExcerpt = student.resumeText
+      ? student.resumeText.replace(/\s+/g, " ").trim().slice(0, 3500)
+      : "";
+
+    const projectDetails =
+      student.projects.length > 0
+        ? student.projects
+            .slice(0, 5)
+            .map((p) => {
+              const desc = (p.description || "").replace(/\s+/g, " ").trim().slice(0, 300);
+              return `${p.title} [${p.technologies.join(", ") || "No tags"}]${desc ? `: ${desc}` : ""}`;
+            })
+            .join(" | ")
+        : "None listed";
+
+    const experienceDetails =
+      student.experience.length > 0
+        ? student.experience
+            .slice(0, 4)
+            .map((e) => {
+              const desc = (e.description || "").replace(/\s+/g, " ").trim().slice(0, 300);
+              return `${e.title} at ${e.company}${desc ? `: ${desc}` : ""}`;
+            })
+            .join(" | ")
+        : "None listed";
+
     try {
-      const systemPrompt = `You are a senior technical career coach. Based on the candidate's already-computed skill match and profile, provide qualitative feedback and an action plan.
+      const systemPrompt = `You are a sharp, practical senior technical career coach advising a university student/new-grad applying to this exact job.
+Use the candidate's resume, project details, internship experience, and deterministic skill comparison to produce genuinely useful, specific, non-generic feedback.
+
 Return ONLY valid JSON matching:
 {
-  "roleInterestScore": number (0-30, alignment of candidate's target roles/projects/experience with this job),
-  "strengths": string[] (2-3 concrete strengths),
-  "gaps": string[] (2-3 concrete gaps),
-  "actionPlan": [{ "title": string, "type": "learn" | "project" | "resume", "timeframe": string, "description": string }] (3-4 actionable items),
-  "summary": string (2-3 concise sentences)
-}`;
+  "roleInterestScore": number (0-30, alignment of candidate's target roles/projects/experience/resume with this job),
+  "strengths": string[] (exactly 3 items),
+  "gaps": string[] (3-4 items),
+  "actionPlan": [
+    {
+      "title": string (short, concrete action title),
+      "type": "learn" | "project" | "resume",
+      "timeframe": string (realistic sprint: "1-2 days", "1 weekend", "1 week", or "2 weeks" — NEVER 6+ weeks),
+      "targetSkill": string (which missing skill(s) or resume/role gap this closes),
+      "deliverable": string (1 short sentence describing concrete "done" output),
+      "description": string (2-3 actionable sentences referencing the candidate's existing stack, projects, or resume bullets)
+    }
+  ] (4 items),
+  "summary": string (2-3 concise sentences summarizing real readiness and top priority)
+}
 
-      const userPrompt = `CANDIDATE PROFILE:
+STRICT QUALITY RULES:
+1. "strengths": Every item MUST follow "Short Headline — Specific proof from resume/projects/internships/academics mapped to a specific responsibility of this role." Never write generic praise.
+2. "gaps": NEVER write bare 2-4 word skill names like "Python programming" or "AWS cloud services". Every item MUST follow "[Core] Skill/Area — Why this role needs it + exact 2-3 sub-topics to focus on" (use [Core] for missing required skills and [Bonus] for preferred skills). If the candidate's resume mentions related or partial experience, note how to bridge from it.
+3. "actionPlan":
+   - Bridge from what the candidate ALREADY knows/built (e.g., extend one of their existing projects/resume items rather than starting from scratch).
+   - Include at least one "resume" step with a concrete example bullet or keyword rewrite tailored to their real internship/project and this job's wording.`;
+
+      const userPrompt = `CANDIDATE PROFILE & RESUME:
 - Degree/Branch: ${student.degree || "Unspecified"} / ${student.branch || "Unspecified"} (Grad ${student.graduationYear || "Unspecified"}, CGPA ${student.cgpa ?? "Unspecified"})
 - Target Roles: ${student.targetRoles.length > 0 ? student.targetRoles.join(", ") : "None listed"}
-- Projects: ${student.projects.length > 0 ? student.projects.slice(0, 5).map((p) => `${p.title} (${p.technologies.join(", ")})`).join("; ") : "None"}
-- Experience: ${student.experience.length > 0 ? student.experience.slice(0, 4).map((e) => `${e.title} at ${e.company}`).join("; ") : "None"}
+- All Profile Skills: ${student.skills.length > 0 ? student.skills.join(", ") : "None listed"}
+- Projects: ${projectDetails}
+- Experience: ${experienceDetails}
+- Resume Text Excerpt: ${resumeExcerpt || "No resume uploaded"}
 
-DETERMINISTIC SKILL COMPARISON FOR ${opp.title} AT ${opp.employer}:
+DETERMINISTIC SCORES & COMPARISON FOR ${opp.title} AT ${opp.employer}:
+- Scores: Skills ${skillsScore}/40, Academic ${academicFitScore}/15, Preferences ${preferencesScore}/15, Eligible: ${baseResult.isEligible}
 - Matched Skills: ${matchedSkills.join(", ") || "None"}
 - Missing Core Skills: ${missingRequiredSkills.join(", ") || "None"}
 - Missing Preferred Skills: ${missingPreferredSkills.join(", ") || "None"}

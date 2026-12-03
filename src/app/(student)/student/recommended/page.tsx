@@ -31,6 +31,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { PillButton } from "@/components/ui/pill-button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -501,15 +502,16 @@ export default function RecommendedOpportunitiesPage() {
                             {item.workplaceType}
                           </span>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => handleFeedback(item.opportunityId, "NOT_RELEVANT")}
-                          title="Not interested (hide recommendation)"
-                          aria-label="Hide recommendation"
-                          className="size-6 rounded-full border border-[#DCEAD2] bg-[#FAFAF5] text-[#173D32]/55 hover:text-[#173D32] hover:bg-[#EAF3E2] flex items-center justify-center cursor-pointer transition-colors"
-                        >
-                          <X className="size-3" />
-                        </button>
+                        <Tooltip content="Not interested (hide recommendation)">
+                          <button
+                            type="button"
+                            onClick={() => handleFeedback(item.opportunityId, "NOT_RELEVANT")}
+                            aria-label="Hide recommendation"
+                            className="size-6 rounded-full border border-[#DCEAD2] bg-[#FAFAF5] text-[#173D32]/55 hover:text-[#173D32] hover:bg-[#EAF3E2] flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            <X className="size-3" />
+                          </button>
+                        </Tooltip>
                       </div>
                     </div>
 

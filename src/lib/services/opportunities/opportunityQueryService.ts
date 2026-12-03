@@ -28,6 +28,13 @@ import {
 
 export { isRecommendable, normalizeLifecycleStatus };
 
+const RAW_OPPS_CACHE_TTL_MS = 60 * 1000;
+let rawOppsCache: { data: Opportunity[]; isFallback: boolean; expiresAt: number } | null = null;
+
+export function invalidateOpportunityCache(): void {
+  rawOppsCache = null;
+}
+
 function readDbStore(): any {
   try {
     const dbPath = path.resolve(process.cwd(), "src/data/db.json");
@@ -160,6 +167,11 @@ export class OpportunityQueryService {
    * seamlessly adapting any registered ConnectorOpportunity records.
    */
   async loadAllRawOpportunities(): Promise<Opportunity[]> {
+    if (rawOppsCache && rawOppsCache.expiresAt > Date.now()) {
+      this.lastLoadWasFallback = rawOppsCache.isFallback;
+      return rawOppsCache.data;
+    }
+
     let rawOpps: any[] = [];
     this.lastLoadWasFallback = false;
 
@@ -216,6 +228,12 @@ export class OpportunityQueryService {
       rawOpps = db.opportunities || [];
       this.lastLoadWasFallback = true;
     }
+
+    rawOppsCache = {
+      data: rawOpps,
+      isFallback: this.lastLoadWasFallback,
+      expiresAt: Date.now() + RAW_OPPS_CACHE_TTL_MS,
+    };
 
     return rawOpps;
   }

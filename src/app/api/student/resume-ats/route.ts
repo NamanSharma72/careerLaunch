@@ -5,6 +5,7 @@ import { requireRole, handleAuthError } from "@/lib/auth/authorization";
 import { opportunityQueryService } from "@/lib/services/opportunities/opportunityQueryService";
 import { loadStudentResume, extractTextFromResumePayload } from "@/lib/services/ai/resumeTextExtractor";
 import { analyzeResumeAts } from "@/lib/services/ai/resumeAtsAnalyzer";
+import { getFixedJobRequirements } from "@/lib/services/ai/skillGapAnalyzer";
 import { personalizedJsonResponse } from "@/lib/api/response";
 
 export async function GET(req: NextRequest) {
@@ -60,16 +61,41 @@ export async function GET(req: NextRequest) {
       ? opp.enrichment.preferredSkills
       : [];
 
-    const requiredSkills: string[] = Array.from(
+    const fallbackRequired: string[] = Array.from(
       new Set(
         rawRequired.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)
       )
     );
-    const preferredSkills: string[] = Array.from(
+    const fallbackPreferred: string[] = Array.from(
       new Set(
         rawPreferred.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0)
       )
     );
+
+    const cleanDesc = (opp.description || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 4500);
+
+    const canonicalReqs = await getFixedJobRequirements(
+      {
+        id: opp.id,
+        title: opp.title,
+        employer: opp.org || "Company",
+        description: opp.description,
+        location: opp.location,
+        workMode: opp.workMode,
+        skills: fallbackRequired,
+      },
+      null,
+      cleanDesc
+    );
+
+    const requiredSkills =
+      canonicalReqs.requiredSkills.length > 0 ? canonicalReqs.requiredSkills : fallbackRequired;
+    const preferredSkills =
+      canonicalReqs.preferredSkills.length > 0 ? canonicalReqs.preferredSkills : fallbackPreferred;
 
     const ats = await analyzeResumeAts({
       userId: user.id,

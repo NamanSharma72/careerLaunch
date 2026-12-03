@@ -30,6 +30,8 @@ export interface GroqFitStudentContext {
   experience: Array<{ title: string; company: string; description?: string | null }>;
   preferredWorkModes?: string[];
   preferredLocations?: string[];
+  resumeText?: string | null;
+  resumeUpdatedAt?: string | null;
 }
 
 export interface GroqFitOpportunityContext {

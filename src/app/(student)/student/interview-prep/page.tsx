@@ -356,9 +356,9 @@ function InterviewPrepContent() {
   };
 
   const difficultyBadgeClass = (diff: InterviewQuestionItem["difficulty"]) => {
-    if (diff === "hard") return "bg-danger/10 text-danger border-danger/30";
-    if (diff === "easy") return "bg-teal-50 text-teal-800 border-teal-200";
-    return "bg-amber-50 text-amber-800 border-amber-200";
+    if (diff === "hard") return "bg-danger/10 text-danger border-danger/25";
+    if (diff === "easy") return "bg-[#EAF3E2] text-[#173D32] border-[#C8DDB8]";
+    return "bg-[#FAFAF5] text-[#173D32] border-[#DCEAD2]";
   };
 
   return (
@@ -366,14 +366,10 @@ function InterviewPrepContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-800 text-xs font-semibold">
-            <MessageSquare className="size-3.5 text-teal-700" />
-            <span>AI Mock Interview Coach</span>
-          </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#173D32]">
             Role-Specific Interview Prep
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#173D32]/75 max-w-2xl">
             Practice likely technical, project deep-dive, and behavioral questions tailored to a specific job and get instant AI feedback on your answers.
           </p>
         </div>
@@ -390,7 +386,7 @@ function InterviewPrepContent() {
           {selectedJobId && (
             <Link href={`/student/skill-gap?opportunityId=${encodeURIComponent(selectedJobId)}`}>
               <PillButton variant="secondary" size="sm">
-                <Target className="size-3.5 mr-1.5 text-teal-700" />
+                <Target className="size-3.5 mr-1.5 text-[#4E8C2B]" />
                 Skill Gap Analysis
               </PillButton>
             </Link>
@@ -400,25 +396,25 @@ function InterviewPrepContent() {
 
       {/* Main Content */}
       {loadingPrep || (jobsLoading && !prepKit && !prepError) ? (
-        <div className="bg-card border border-border rounded-3xl p-8 space-y-6">
-          <div className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
-            <RefreshCw className="size-5 animate-spin text-primary" />
+        <div className="bg-white border border-[#DCEAD2] rounded-3xl p-8 space-y-6 shadow-xs">
+          <div className="flex items-center gap-3 text-sm font-medium text-[#173D32]/75">
+            <RefreshCw className="size-5 animate-spin text-[#4E8C2B]" />
             <span>Generating role-specific interview questions from your profile &amp; job description...</span>
           </div>
           <div className="animate-pulse space-y-4">
-            <div className="h-28 rounded-2xl bg-slate-100 border border-border" />
+            <div className="h-28 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2]" />
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-44 rounded-3xl bg-slate-100 border border-border" />
+              <div key={n} className="h-44 rounded-3xl bg-[#FAFAF5] border border-[#DCEAD2]" />
             ))}
           </div>
         </div>
       ) : prepError ? (
-        <div className="bg-card border border-danger/30 rounded-3xl p-10 text-center space-y-4">
+        <div className="bg-white border border-[#DCEAD2] rounded-3xl p-10 text-center space-y-4 shadow-xs">
           <AlertCircle className="size-10 text-danger mx-auto" />
-          <h3 className="font-heading font-bold text-lg text-foreground">
+          <h3 className="font-heading font-bold text-lg text-[#173D32]">
             Interview Prep Unavailable
           </h3>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto">{prepError}</p>
+          <p className="text-xs text-[#173D32]/75 max-w-md mx-auto">{prepError}</p>
           <div className="flex justify-center gap-3">
             {selectedJobId && (
               <PillButton variant="primary" size="sm" onClick={() => loadPrepKit(selectedJobId)}>
@@ -431,14 +427,14 @@ function InterviewPrepContent() {
           </div>
         </div>
       ) : !prepKit ? (
-        <div className="bg-card border border-border rounded-3xl p-12 text-center space-y-4 shadow-xs">
-          <div className="size-14 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center mx-auto">
-            <MessageSquare className="size-7 text-teal-700" />
+        <div className="bg-white border border-[#DCEAD2] rounded-3xl p-12 text-center space-y-4 shadow-xs">
+          <div className="size-14 rounded-2xl bg-[#EAF3E2] border border-[#C8DDB8] flex items-center justify-center mx-auto">
+            <MessageSquare className="size-7 text-[#4E8C2B]" />
           </div>
-          <h3 className="font-heading font-bold text-lg text-foreground">
+          <h3 className="font-heading font-bold text-lg text-[#173D32]">
             Select a Role to Start Practicing
           </h3>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-[#173D32]/75 max-w-md mx-auto">
             Choose any opportunity from your Recommended, Saved, or Explore lists to generate tailored interview questions.
           </p>
           <div>
@@ -450,47 +446,47 @@ function InterviewPrepContent() {
       ) : (
         <div className="space-y-6">
           {/* Role Summary & Focus Topics */}
-          <div className="bg-card border border-border rounded-3xl p-6 space-y-4 shadow-xs">
+          <div className="bg-white border border-[#DCEAD2] rounded-3xl p-6 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="text-[11px] font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[11px] font-semibold text-[#173D32]">
                     {prepKit.employer}
-                  </Badge>
+                  </span>
                   {prepKit.poweredBy === "groq" && (
-                    <Badge className="bg-teal-50 text-teal-800 border border-teal-200 text-[10px]">
-                      <Sparkles className="size-3 mr-1" />
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#EAF3E2] text-[#173D32] border border-[#C8DDB8] text-[10px] font-semibold">
+                      <Sparkles className="size-3 mr-1 text-[#4E8C2B]" />
                       Groq AI Tailored
-                    </Badge>
+                    </span>
                   )}
                   <Link
                     href={`/opportunities/${prepKit.opportunityId}`}
-                    className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                    className="text-[11px] font-semibold text-[#4E8C2B] hover:text-[#173D32] hover:underline inline-flex items-center gap-1"
                   >
                     View Job Details
                     <ExternalLink className="size-3" />
                   </Link>
                 </div>
-                <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-foreground">
+                <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-[#173D32]">
                   {prepKit.title}
                 </h2>
               </div>
 
-              <div className="text-xs text-muted-foreground font-medium">
+              <div className="text-xs text-[#173D32]/70 font-semibold px-3 py-1 rounded-full bg-[#FAFAF5] border border-[#DCEAD2]">
                 {prepKit.questions.length} tailored questions
               </div>
             </div>
 
             {prepKit.focusTopics.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-border">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="space-y-2 pt-3 border-t border-[#DCEAD2]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/70">
                   Key Topics to Revise
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {prepKit.focusTopics.map((topic, idx) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 rounded-full bg-sky-50 border border-border text-xs font-medium text-foreground"
+                      className="px-3 py-1 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-xs font-medium text-[#173D32]"
                     >
                       {topic}
                     </span>
@@ -526,8 +522,8 @@ function InterviewPrepContent() {
                 className={cn(
                   "px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer",
                   categoryFilter === tab.id
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "bg-card border border-border text-muted-foreground hover:text-foreground"
+                    ? "bg-[#173D32] text-white shadow-xs"
+                    : "bg-white border border-[#DCEAD2] text-[#173D32]/75 hover:text-[#173D32] hover:bg-[#EAF3E2]/60"
                 )}
               >
                 {tab.label}
@@ -546,24 +542,26 @@ function InterviewPrepContent() {
               return (
                 <div
                   key={q.id}
-                  className="bg-card border border-border rounded-3xl p-6 space-y-4 shadow-xs"
+                  className="bg-white border border-[#DCEAD2] rounded-3xl p-6 space-y-4 shadow-xs"
                 >
                   {/* Question Header */}
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-muted-foreground">
+                        <span className="text-xs font-bold text-[#173D32]/65">
                           Q{idx + 1}
                         </span>
-                        <Badge variant="outline" className="text-[10px] font-semibold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[10px] font-semibold text-[#173D32]">
                           {categoryLabel(q.category)}
-                        </Badge>
-                        <Badge
-                          variant="outline"
-                          className={cn("text-[10px] font-semibold capitalize", difficultyBadgeClass(q.difficulty))}
+                        </span>
+                        <span
+                          className={cn(
+                            "px-2.5 py-0.5 rounded-full border text-[10px] font-semibold capitalize",
+                            difficultyBadgeClass(q.difficulty)
+                          )}
                         >
                           {q.difficulty}
-                        </Badge>
+                        </span>
                       </div>
 
                       <button
@@ -571,7 +569,7 @@ function InterviewPrepContent() {
                         onClick={() =>
                           setRevealedHints((prev) => ({ ...prev, [q.id]: !prev[q.id] }))
                         }
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4E8C2B] hover:text-[#173D32] hover:underline cursor-pointer"
                       >
                         <Lightbulb className="size-3.5" />
                         <span>{hintsOpen ? "Hide Hints & Outline" : "Show Hints & Outline"}</span>
@@ -579,44 +577,44 @@ function InterviewPrepContent() {
                       </button>
                     </div>
 
-                    <h3 className="font-heading text-base sm:text-lg font-bold text-foreground leading-snug">
+                    <h3 className="font-heading text-base sm:text-lg font-bold text-[#173D32] leading-snug">
                       {q.question}
                     </h3>
-                    <p className="text-xs text-muted-foreground">
-                      <strong>What they&apos;re testing:</strong> {q.whyAsked}
+                    <p className="text-xs text-[#173D32]/75">
+                      <strong className="text-[#173D32]">What they&apos;re testing:</strong> {q.whyAsked}
                     </p>
                   </div>
 
                   {/* Collapsible Hints & Sample Outline */}
                   {hintsOpen && (
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-border space-y-3 text-xs">
+                    <div className="p-4 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] space-y-3 text-xs">
                       {q.talkingPoints.length > 0 && (
                         <div className="space-y-1.5">
-                          <span className="font-bold text-foreground uppercase tracking-wider text-[10px]">
+                          <span className="font-bold text-[#173D32] uppercase tracking-wider text-[10px]">
                             Talking Points
                           </span>
-                          <ul className="space-y-1 text-muted-foreground">
+                          <ul className="space-y-1 text-[#173D32]/75">
                             {q.talkingPoints.map((tp, i) => (
                               <li key={i} className="flex items-start gap-2">
-                                <CheckCircle2 className="size-3.5 text-teal-600 shrink-0 mt-0.5" />
+                                <CheckCircle2 className="size-3.5 text-[#4E8C2B] shrink-0 mt-0.5" />
                                 <span>{tp}</span>
                               </li>
                             ))}
                           </ul>
                         </div>
                       )}
-                      <div className="space-y-1 pt-2 border-t border-border">
-                        <span className="font-bold text-foreground uppercase tracking-wider text-[10px]">
+                      <div className="space-y-1 pt-2 border-t border-[#DCEAD2]">
+                        <span className="font-bold text-[#173D32] uppercase tracking-wider text-[10px]">
                           Strong Answer Outline
                         </span>
-                        <p className="text-muted-foreground leading-relaxed">{q.sampleOutline}</p>
+                        <p className="text-[#173D32]/75 leading-relaxed">{q.sampleOutline}</p>
                       </div>
                     </div>
                   )}
 
                   {/* Practice Answer Input */}
-                  <div className="space-y-2.5 pt-2 border-t border-border">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  <div className="space-y-2.5 pt-2 border-t border-[#DCEAD2]">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/70 block">
                       Practice Your Answer
                     </label>
                     <textarea
@@ -626,10 +624,10 @@ function InterviewPrepContent() {
                       }
                       placeholder="Draft your answer here as you would say it in the interview..."
                       rows={3}
-                      className="w-full p-3.5 rounded-2xl border border-border bg-sky-50/40 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 resize-y"
+                      className="w-full p-3.5 rounded-2xl border border-[#DCEAD2] bg-[#FAFAF5] text-xs sm:text-sm text-[#173D32] placeholder:text-[#173D32]/45 focus:outline-none focus:ring-2 focus:ring-[#A3D977] focus:border-[#4E8C2B] resize-y"
                     />
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[11px] text-[#173D32]/65">
                         {(answers[q.id] || "").trim().split(/\s+/).filter(Boolean).length} words
                       </span>
                       <PillButton
@@ -657,26 +655,26 @@ function InterviewPrepContent() {
 
                     {/* AI Feedback Result */}
                     {evalResult && (
-                      <div className="p-5 rounded-2xl bg-teal-50/60 border border-teal-200 space-y-4 mt-2">
+                      <div className="p-5 rounded-2xl bg-[#EAF3E2]/70 border border-[#C8DDB8] space-y-4 mt-2">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 text-xs font-bold text-teal-900">
-                            <Award className="size-4 text-teal-700" />
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#173D32]">
+                            <Award className="size-4 text-[#4E8C2B]" />
                             <span>AI Answer Feedback</span>
                           </div>
-                          <Badge className="bg-teal-700 text-white text-xs font-bold px-2.5 py-0.5">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#173D32] text-white text-xs font-bold">
                             Score: {evalResult.score} / 10
-                          </Badge>
+                          </span>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                           <div className="space-y-1.5">
-                            <span className="font-bold text-teal-900 uppercase tracking-wider text-[10px]">
+                            <span className="font-bold text-[#173D32] uppercase tracking-wider text-[10px]">
                               What Worked Well
                             </span>
-                            <ul className="space-y-1 text-foreground/85">
+                            <ul className="space-y-1 text-[#173D32]/85">
                               {evalResult.strengths.map((s, i) => (
                                 <li key={i} className="flex items-start gap-1.5">
-                                  <CheckCircle2 className="size-3.5 text-teal-600 shrink-0 mt-0.5" />
+                                  <CheckCircle2 className="size-3.5 text-[#4E8C2B] shrink-0 mt-0.5" />
                                   <span>{s}</span>
                                 </li>
                               ))}
@@ -684,13 +682,13 @@ function InterviewPrepContent() {
                           </div>
 
                           <div className="space-y-1.5">
-                            <span className="font-bold text-amber-900 uppercase tracking-wider text-[10px]">
+                            <span className="font-bold text-[#173D32] uppercase tracking-wider text-[10px]">
                               How to Improve
                             </span>
-                            <ul className="space-y-1 text-foreground/85">
+                            <ul className="space-y-1 text-[#173D32]/85">
                               {evalResult.improvements.map((imp, i) => (
                                 <li key={i} className="flex items-start gap-1.5">
-                                  <AlertTriangle className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <AlertTriangle className="size-3.5 text-[#173D32] shrink-0 mt-0.5" />
                                   <span>{imp}</span>
                                 </li>
                               ))}
@@ -698,8 +696,8 @@ function InterviewPrepContent() {
                           </div>
                         </div>
 
-                        <div className="pt-3 border-t border-teal-200/80 space-y-1.5">
-                          <span className="font-bold text-teal-900 uppercase tracking-wider text-[10px] block">
+                        <div className="pt-3 border-t border-[#C8DDB8] space-y-1.5">
+                          <span className="font-bold text-[#173D32] uppercase tracking-wider text-[10px] block">
                             Polished Answer Example
                           </span>
                           <FormattedAnswer text={evalResult.improvedAnswer} />
@@ -721,15 +719,15 @@ function InterviewPrepContent() {
           onClick={() => setPickerOpen(false)}
         >
           <div
-            className="w-full max-w-2xl bg-card border border-border rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+            className="w-full max-w-2xl bg-white border border-[#DCEAD2] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-5 border-b border-border flex items-center justify-between gap-4">
+            <div className="p-5 border-b border-[#DCEAD2] flex items-center justify-between gap-4">
               <div>
-                <h2 className="font-heading text-lg font-bold text-foreground">
+                <h2 className="font-heading text-lg font-bold text-[#173D32]">
                   Select Target Role for Interview Prep
                 </h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-[#173D32]/70">
                   Choose any opportunity from Recommended, Saved, or Explore.
                 </p>
               </div>
@@ -737,22 +735,22 @@ function InterviewPrepContent() {
                 type="button"
                 onClick={() => setPickerOpen(false)}
                 aria-label="Close modal"
-                className="size-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-slate-100 cursor-pointer"
+                className="size-8 rounded-full flex items-center justify-center text-[#173D32]/65 hover:text-[#173D32] hover:bg-[#EAF3E2] cursor-pointer"
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <div className="p-4 border-b border-border space-y-3 bg-slate-50/60">
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-200/60 border border-border text-xs font-semibold">
+            <div className="p-4 border-b border-[#DCEAD2] space-y-3 bg-[#FAFAF5]">
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#EAF3E2]/70 border border-[#DCEAD2] text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setActiveTab("recommended")}
                   className={cn(
                     "py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer",
                     activeTab === "recommended"
-                      ? "bg-white text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-[#173D32] text-white shadow-xs"
+                      : "text-[#173D32]/75 hover:text-[#173D32]"
                   )}
                 >
                   <Sparkles className="size-3.5" />
@@ -764,8 +762,8 @@ function InterviewPrepContent() {
                   className={cn(
                     "py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer",
                     activeTab === "saved"
-                      ? "bg-white text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-[#173D32] text-white shadow-xs"
+                      : "text-[#173D32]/75 hover:text-[#173D32]"
                   )}
                 >
                   <Bookmark className="size-3.5" />
@@ -777,8 +775,8 @@ function InterviewPrepContent() {
                   className={cn(
                     "py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer",
                     activeTab === "explore"
-                      ? "bg-white text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-[#173D32] text-white shadow-xs"
+                      : "text-[#173D32]/75 hover:text-[#173D32]"
                   )}
                 >
                   <Briefcase className="size-3.5" />
@@ -787,13 +785,13 @@ function InterviewPrepContent() {
               </div>
 
               <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#173D32]/50" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by job title, company, or location..."
-                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-border bg-white text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#DCEAD2] bg-white text-xs text-[#173D32] placeholder:text-[#173D32]/45 focus:outline-none focus:ring-2 focus:ring-[#A3D977]"
                 />
               </div>
             </div>
@@ -802,11 +800,11 @@ function InterviewPrepContent() {
               {jobsLoading ? (
                 <div className="space-y-2.5 animate-pulse">
                   {[1, 2, 3, 4].map((n) => (
-                    <div key={n} className="h-16 rounded-2xl bg-slate-100 border border-border" />
+                    <div key={n} className="h-16 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2]" />
                   ))}
                 </div>
               ) : filteredJobs.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl bg-slate-50 border border-border text-xs text-muted-foreground">
+                <div className="p-8 text-center rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] text-xs text-[#173D32]/70">
                   No matching roles found. Try another tab or search term.
                 </div>
               ) : (
@@ -818,15 +816,15 @@ function InterviewPrepContent() {
                     className={cn(
                       "w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3",
                       selectedJobId === job.id
-                        ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                        : "border-border bg-background hover:border-teal-600/40 hover:bg-slate-50"
+                        ? "border-[#4E8C2B] bg-[#EAF3E2]/70 ring-1 ring-[#A3D977]"
+                        : "border-[#DCEAD2] bg-white hover:border-[#A3D977] hover:bg-[#FAFAF5]"
                     )}
                   >
                     <div className="space-y-1 min-w-0">
-                      <div className="text-xs sm:text-sm font-bold text-foreground truncate">
+                      <div className="text-xs sm:text-sm font-bold text-[#173D32] truncate">
                         {job.title}
                       </div>
-                      <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                      <div className="flex items-center gap-3 text-[11px] text-[#173D32]/70">
                         <span className="inline-flex items-center gap-1 truncate">
                           <Building2 className="size-3 shrink-0" />
                           {job.org}
@@ -839,7 +837,7 @@ function InterviewPrepContent() {
                         )}
                       </div>
                     </div>
-                    <ArrowRight className="size-4 text-muted-foreground shrink-0" />
+                    <ArrowRight className="size-4 text-[#4E8C2B] shrink-0" />
                   </button>
                 ))
               )}
@@ -856,9 +854,9 @@ export default function InterviewPrepPage() {
     <React.Suspense
       fallback={
         <div className="space-y-6 animate-pulse">
-          <div className="h-9 w-64 bg-slate-200/80 rounded-xl" />
-          <div className="h-32 bg-slate-100 border border-border rounded-3xl" />
-          <div className="h-44 bg-slate-100 border border-border rounded-3xl" />
+          <div className="h-9 w-64 bg-[#EAF3E2] rounded-xl" />
+          <div className="h-32 bg-[#FAFAF5] border border-[#DCEAD2] rounded-3xl" />
+          <div className="h-44 bg-[#FAFAF5] border border-[#DCEAD2] rounded-3xl" />
         </div>
       }
     >

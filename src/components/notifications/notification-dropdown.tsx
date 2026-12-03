@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip } from "@/components/ui/tooltip";
 import { NotificationRecord } from "@/lib/db";
 
 export function NotificationDropdown() {
@@ -178,14 +179,16 @@ export function NotificationDropdown() {
                 </div>
 
                 {!notif.read && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleMarkAsRead(notif.id, e)}
-                    title="Mark as read"
-                    className="p-1 rounded-md text-[#173D32]/60 hover:text-[#173D32] hover:bg-[#EAF3E2] cursor-pointer transition-colors shrink-0"
-                  >
-                    <Check className="size-3.5" />
-                  </button>
+                  <Tooltip content="Mark as read" side="bottom">
+                    <button
+                      type="button"
+                      onClick={(e) => handleMarkAsRead(notif.id, e)}
+                      aria-label="Mark as read"
+                      className="p-1 rounded-md text-[#173D32]/60 hover:text-[#173D32] hover:bg-[#EAF3E2] cursor-pointer transition-colors shrink-0"
+                    >
+                      <Check className="size-3.5" />
+                    </button>
+                  </Tooltip>
                 )}
               </div>
             ))

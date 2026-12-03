@@ -928,11 +928,11 @@ export default function StudentApplicationsPage() {
           onClick={() => setSelectedApp(null)}
         >
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white border border-[#DCEAD2] rounded-3xl shadow-2xl p-6 space-y-6"
+            className="w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden bg-white border border-[#DCEAD2] rounded-3xl shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-[#DCEAD2] pb-4">
+            <div className="flex items-start justify-between gap-4 border-b border-[#DCEAD2] px-6 pt-6 pb-4 shrink-0">
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -975,7 +975,9 @@ export default function StudentApplicationsPage() {
               </button>
             </div>
 
-            {/* Stage Switcher */}
+            {/* Scrollable Modal Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Stage Switcher */}
             <div className="space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-[#173D32]/65">
                 Update Stage
@@ -1112,6 +1114,7 @@ export default function StudentApplicationsPage() {
                   </button>
                 </div>
               )}
+            </div>
           </div>
         </div>
       )}

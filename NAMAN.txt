@@ -1,0 +1,23 @@
+For a student & early-career opportunity platform like CareerLaunch, you already have the core discovery → eligibility → skill-gap → application-tracking loop. Here are the most valuable features to add next, ranked by impact for students:
+
+1. Role-Specific AI Interview Prep (Natural Next Step After Skill Gap)
+Once a student sees they are a good fit (or closes their skill gaps), let them click "Prep for Interview" for any job.
+Using Groq + their profile/projects, generate:
+Likely technical & behavioral questions for that specific role and company
+Hints on which of their own projects to talk about
+Quick practice mode where they type an answer and get structured feedback.
+2. Per-Job Resume / ATS Keyword Tailor
+Students already upload resumes during onboarding. Let them check their resume against a specific job posting to see:
+Missing ATS keywords from the job description
+AI-rewritten project bullet points tailored to that role before they click Apply on Employer Site.
+3. Surface Skill Verification Quizzes (Self-declared → Verified)
+You already have /student/assessments in the codebase, and My Profile distinguishes Self-declared vs. Verified skills, yet there isn't a prominent link connecting them.
+Adding "Verify this skill" directly on My Profile (and linking it in the sidebar) lets students earn Verified badges that also boost their Public Portfolio (/p/student/[id]).
+4. Deadline Reminders & "New Match" Notifications
+Most students miss deadlines on saved jobs. Triggering in-app notifications (on /notifications and the topbar bell) when:
+A Saved or In-Progress opportunity is closing in ≤ 48 hours
+Fresh ingested jobs match their top skills or target roles.
+5. "Similar Active Roles" on Job Details & Expired Listings
+On /opportunities/[id], show 3–4 Similar Opportunities (same domain/role/skills). If a student isn't eligible for one role or a listing closes, they immediately have active alternatives instead of hitting a dead end.
+6. Enhanced Public Student Portfolio (/p/student/[id])
+Make the shareable portfolio link a true mini career page with verified skill badges, project links, and a 1-click "Copy Portfolio Link" button on the dashboard/profile so students can paste it into applications and LinkedIn.

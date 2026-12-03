@@ -31,6 +31,8 @@ import {
   Shield,
   Layers,
   TrendingUp,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -308,10 +310,10 @@ function OpportunitiesExplorerContent() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="space-y-5 pb-8">
       {/* Page Hero Header */}
-      <div className="space-y-2 max-w-3xl">
-        <h1 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#173D32] tracking-tight">
+      <div className="space-y-1.5 max-w-3xl">
+        <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#173D32] tracking-tight">
           Find Your Next Career Milestone
         </h1>
         <p className="text-xs sm:text-sm text-[#173D32]/70 leading-relaxed">
@@ -320,22 +322,22 @@ function OpportunitiesExplorerContent() {
       </div>
 
       {/* Streamlined Filter Control Deck */}
-      <div className="p-6 bg-card rounded-3xl border border-border shadow-xs space-y-6">
+      <div className="p-5 bg-white rounded-3xl border border-[#DCEAD2] shadow-xs space-y-4">
         {/* 1. Keyword & Technical Skill Search Bar */}
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#173D32]/50" />
           <input
             type="text"
             placeholder="Search by role title, company, skills (e.g. Next.js, Python), or keywords..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-sky-50/70 border border-border text-sm focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 text-foreground transition-all"
+            className="w-full pl-10 pr-10 py-3 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] text-sm focus:outline-none focus:bg-white focus:border-[#A3D977] focus:ring-2 focus:ring-[#A3D977]/35 text-[#173D32] placeholder:text-[#173D32]/45 transition-all"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-slate-200 transition-colors"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#173D32]/55 hover:text-[#173D32] hover:bg-[#EAF3E2] transition-colors cursor-pointer"
             >
               <X className="size-4" />
             </button>
@@ -343,11 +345,11 @@ function OpportunitiesExplorerContent() {
         </div>
 
         {/* 2. Job Domain Horizontal Selector */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[#173D32]/80 uppercase tracking-wider flex items-center gap-1.5">
               <span>Job Domain</span>
-              <span className="text-[10px] text-muted-foreground font-normal lowercase">(what field you want to work in)</span>
+              <span className="text-[10px] text-[#173D32]/55 font-normal lowercase">(what field you want to work in)</span>
             </span>
             {selectedDomain !== "All" && (
               <button
@@ -550,11 +552,12 @@ function OpportunitiesExplorerContent() {
       </div>
 
       {/* Results Header */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+      <div className="flex items-center justify-between text-xs text-[#173D32]/70 px-1">
         <span>
-          Showing <strong>{opportunities.length}</strong> of <strong>{totalCount}</strong> verified opportunities
+          Showing <strong className="text-[#173D32]">{opportunities.length}</strong> of{" "}
+          <strong className="text-[#173D32]">{totalCount}</strong> opportunities
           {totalPages > 1 && (
-            <span className="text-slate-400 ml-1.5">(Page {currentPage} of {totalPages})</span>
+            <span className="text-[#173D32]/50 ml-1.5">(Page {currentPage} of {totalPages})</span>
           )}
         </span>
         {hasActiveFilters && (
@@ -846,38 +849,68 @@ function OpportunitiesExplorerContent() {
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-6 border-t border-border">
-          <button
-            type="button"
-            disabled={currentPage <= 1 || loading}
-            onClick={() => {
-              setCurrentPage((p) => Math.max(1, p - 1));
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="px-4 py-2 text-xs font-semibold rounded-xl border border-border bg-card hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-foreground cursor-pointer"
-          >
-            ← Previous Page
-          </button>
+        <div className="pt-4 border-t border-[#DCEAD2] flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span className="text-xs text-[#173D32]/65 font-medium">
+            Page {currentPage} of {totalPages} ({totalCount} total)
+          </span>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <span>Page</span>
-            <span className="font-bold text-foreground">{currentPage}</span>
-            <span>of</span>
-            <span className="font-bold text-foreground">{totalPages}</span>
-            <span className="text-slate-400">({totalCount} total)</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={currentPage <= 1 || loading}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#DCEAD2] bg-white hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32] disabled:opacity-40 cursor-pointer disabled:cursor-default transition-colors"
+            >
+              <ChevronLeft className="size-3.5" />
+              Previous
+            </button>
+
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+              .map((page, idx, arr) => {
+                const prev = arr[idx - 1];
+                const showEllipsis = prev && page - prev > 1;
+                return (
+                  <React.Fragment key={page}>
+                    {showEllipsis && (
+                      <span className="px-1.5 text-xs text-[#173D32]/50">...</span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setCurrentPage(page);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className={cn(
+                        "size-8 rounded-full text-xs font-bold transition-colors cursor-pointer disabled:cursor-default",
+                        page === currentPage
+                          ? "bg-[#173D32] text-white"
+                          : "bg-white border border-[#DCEAD2] text-[#173D32] hover:bg-[#EAF3E2]"
+                      )}
+                    >
+                      {page}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+
+            <button
+              type="button"
+              disabled={currentPage >= totalPages || loading}
+              onClick={() => {
+                setCurrentPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#DCEAD2] bg-white hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32] disabled:opacity-40 cursor-pointer disabled:cursor-default transition-colors"
+            >
+              Next
+              <ChevronRight className="size-3.5" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            disabled={currentPage >= totalPages || loading}
-            onClick={() => {
-              setCurrentPage((p) => Math.min(totalPages, p + 1));
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="px-4 py-2 text-xs font-semibold rounded-xl border border-border bg-card hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-foreground cursor-pointer"
-          >
-            Next Page →
-          </button>
         </div>
       )}
     </div>

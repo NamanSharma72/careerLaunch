@@ -204,10 +204,10 @@
       "id": "app_dd82b928",
       "studentId": "usr_student_1795779981004",
       "opportunityId": "ext_1409656e",
-      "status": "SUBMITTED",
+      "status": "OFFERED",
       "appliedAt": "2026-12-02T14:41:04.593Z",
-      "updatedAt": "2026-12-02T15:06:21.566Z",
-      "coverNote": "i am going to give interview for it",
+      "updatedAt": "2026-12-03T03:33:00.110Z",
+      "coverNote": "I got the offer from the company",
       "followUpDate": null,
       "isExternal": true,
       "resumeId": null,
@@ -236,6 +236,11 @@
           "status": "SUBMITTED",
           "timestamp": "2026-12-02T15:06:21.566Z",
           "note": "Status transitioned to SUBMITTED."
+        },
+        {
+          "status": "OFFERED",
+          "timestamp": "2026-12-03T03:32:47.358Z",
+          "note": "Status transitioned to OFFERED."
         }
       ],
       "opportunity": {
@@ -328,6 +333,72 @@
         "status": "active",
         "deadline": "2027-01-01T09:32:47.758Z"
       }
+    },
+    {
+      "id": "app_e54a6a91",
+      "studentId": "usr_student_1795779981004",
+      "opportunityId": "gh_in_coursera_6261069004",
+      "status": "INTERVIEWING",
+      "appliedAt": "2026-12-02T16:54:20.042Z",
+      "updatedAt": "2026-12-03T03:31:19.122Z",
+      "coverNote": "Currently interviewing",
+      "resumeId": null,
+      "history": [
+        {
+          "status": "SUBMITTED",
+          "timestamp": "2026-12-02T16:54:20.042Z",
+          "note": "Application submitted by student via CareerLaunch."
+        },
+        {
+          "status": "INTERVIEWING",
+          "timestamp": "2026-12-03T03:31:19.122Z",
+          "note": "Status transitioned to INTERVIEWING."
+        }
+      ],
+      "opportunity": {
+        "id": "gh_in_coursera_6261069004",
+        "title": "Senior AI Specialist",
+        "employer": "Coursera",
+        "location": "India",
+        "workplaceType": null,
+        "status": "active",
+        "applicationUrl": "https://job-boards.greenhouse.io/coursera/jobs/6261069004",
+        "deadline": "2027-01-01T09:32:47.758Z"
+      },
+      "followUpDate": null
+    },
+    {
+      "id": "app_9c338e10",
+      "studentId": "usr_student_1795779981004",
+      "opportunityId": "adzuna_5845820702",
+      "status": "UNDER_REVIEW",
+      "appliedAt": "2026-12-03T03:28:25.294Z",
+      "updatedAt": "2026-12-03T03:29:12.998Z",
+      "coverNote": "Currently in review , i am seeing the quality of company",
+      "resumeId": null,
+      "history": [
+        {
+          "status": "SUBMITTED",
+          "timestamp": "2026-12-03T03:28:25.294Z",
+          "note": "Application submitted by student via CareerLaunch."
+        },
+        {
+          "status": "UNDER_REVIEW",
+          "timestamp": "2026-12-03T03:28:52.115Z",
+          "note": "Status transitioned to UNDER_REVIEW."
+        }
+      ],
+      "opportunity": {
+        "id": "adzuna_5845820702",
+        "title": "AINative Software Engineering Internship",
+        "employer": "Chegg",
+        "location": "Delhi, India",
+        "workplaceType": null,
+        "status": "active",
+        "applicationUrl": "https://www.adzuna.in/details/5845820702?utm_medium=api&utm_source=fda4b2e8",
+        "deadline": "2026-12-28T12:21:14.305Z"
+      },
+      "followUpDate": null
     }
   ],
   "bookmarks": [
@@ -547,11 +618,18 @@
           "category": "technical",
           "level": "intermediate",
           "status": "self_declared"
+        },
+        {
+          "id": "58c753f0-538b-4909-a4da-e0f987cc2682",
+          "name": "English Communication",
+          "category": "non-technical",
+          "level": "intermediate",
+          "status": "self_declared"
         }
       ],
       "projects": [
         {
-          "id": "4b198a30-5dae-43d0-b992-69b202f97d9b",
+          "id": "b8bfeba4-d2c6-4a34-80ad-7bdb969bb255",
           "title": "CaareerLaunch",
           "description": "Portal for looking for jobs and opportunities and skill gap analysis",
           "technologies": [
@@ -564,7 +642,7 @@
           "githubUrl": "https://github.com/NamanSharma72/careerLaunch"
         },
         {
-          "id": "bac580ac-2c2d-4dd4-b675-c9a97c10938d",
+          "id": "2ce3908d-9964-48a5-93e3-02e4bb30406d",
           "title": "Skillway",
           "description": "From schools , teachers and students",
           "technologies": [
@@ -581,11 +659,11 @@
       ],
       "experience": [
         {
-          "id": "exp_1796220713072",
+          "id": "40b01d60-cc36-42c5-9258-3b28b7bd2403",
           "role": "SDE INTERN",
           "company": "NIELSEN",
           "location": "Bengaluru",
-          "startDate": "Aug 2026",
+          "startDate": "2026-07",
           "current": true,
           "description": "An sde intern in nielsen"
         }
@@ -624,7 +702,7 @@
           "description": "I have a rating of 1750+"
         }
       ],
-      "updatedAt": "2026-12-02T14:11:57.835Z",
+      "updatedAt": "2026-12-03T03:24:53.114Z",
       "phone": "+91-8544967108",
       "bio": "I am currently in Third year exploring full stack developement and AI . I also love problem solving",
       "location": "Phagwara , Punjab",
@@ -11884,7 +11962,7 @@
       "isExternal": true,
       "publicationDate": "2026-11-24T15:24:49-05:00",
       "lastVerifiedDate": "2026-12-02T09:33:52.144Z",
-      "applicantCount": 0,
+      "applicantCount": 1,
       "shortlistedCount": 0,
       "selectedCount": 0,
       "createdAt": "2026-11-27T11:10:05.283Z",
@@ -16544,7 +16622,7 @@
       "isExternal": true,
       "publicationDate": "2026-08-18T07:15:47Z",
       "lastVerifiedDate": "2026-11-28T12:21:18.154Z",
-      "applicantCount": 0,
+      "applicantCount": 1,
       "shortlistedCount": 0,
       "selectedCount": 0,
       "createdAt": "2026-11-28T12:21:18.154Z",

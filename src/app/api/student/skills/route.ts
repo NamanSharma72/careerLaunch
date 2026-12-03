@@ -60,21 +60,24 @@ export async function POST(req: NextRequest) {
       const idx = (db.studentProfiles || []).findIndex((p) => p.userId === user.id);
       if (idx >= 0) {
         const currentSkills = db.studentProfiles[idx].skills || [];
-        const exists = currentSkills.some(
+        const targetCategory = body?.category === "non-technical" ? "non-technical" : "technical";
+        const existingIdx = currentSkills.findIndex(
           (s) => s.name.trim().toLowerCase() === savedSkill.name.trim().toLowerCase()
         );
-        if (!exists) {
+        if (existingIdx >= 0) {
+          currentSkills[existingIdx].category = targetCategory;
+        } else {
           currentSkills.push({
             id: savedSkill.id,
             name: savedSkill.name,
-            category: body?.category === "non-technical" ? "non-technical" : "technical",
+            category: targetCategory,
             level: (savedSkill.proficiency as any) || "intermediate",
             status: savedSkill.verificationState === "VERIFIED" ? "verified" : "self_declared",
           });
-          db.studentProfiles[idx].skills = currentSkills;
-          db.studentProfiles[idx].updatedAt = new Date().toISOString();
-          writeDb(db);
         }
+        db.studentProfiles[idx].skills = currentSkills;
+        db.studentProfiles[idx].updatedAt = new Date().toISOString();
+        writeDb(db);
       }
     } catch {
       // Non-fatal sync
