@@ -5,6 +5,7 @@ import { readDb } from "@/lib/db";
 import { comparePassword } from "@/lib/auth-utils";
 import { createSession, type Role } from "@/lib/session";
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from "@/lib/rate-limit";
+import { isEmailServiceConfigured } from "@/lib/email/mailer";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -121,12 +122,25 @@ export async function POST(req: NextRequest) {
     // 4. Success: Reset rate limit
     resetRateLimit(rateLimitKey);
 
+    if (isEmailServiceConfigured() && !user.emailVerified) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Please verify your email address before signing in. Check your inbox for the verification link.",
+          code: "EMAIL_NOT_VERIFIED",
+        },
+        { status: 403 }
+      );
+    }
+
     // 5. Create secure session in PostgreSQL
     await createSession(user.id, user.role as Role);
 
     // Determine redirect destination
     const destination = user.onboardingCompleted
-      ? `/${user.role}/dashboard`
+      ? user.role === "admin"
+        ? "/admin/dashboard"
+        : "/student/dashboard"
       : `/onboarding`;
 
     return NextResponse.json({

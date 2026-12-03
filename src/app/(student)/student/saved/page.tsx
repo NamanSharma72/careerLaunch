@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -6,17 +6,14 @@ import {
   Bookmark,
   Building2,
   MapPin,
-  Calendar,
   Clock,
-  ArrowRight,
   Trash2,
   ExternalLink,
-  ShieldCheck,
   RefreshCw,
+  Target,
 } from "lucide-react";
 import { PillButton } from "@/components/ui/pill-button";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 
 interface SavedItemDto {
   bookmarkId: string;
@@ -61,7 +58,7 @@ export default function StudentSavedOpportunitiesPage() {
   const handleRemoveBookmark = async (opportunityId: string) => {
     try {
       const res = await fetch(`/api/opportunities/${opportunityId}/bookmark`, {
-        method: "POST",
+        method: "DELETE",
       });
       if (res.ok) {
         setSavedItems((prev) => prev.filter((item) => item.opportunity.id !== opportunityId));
@@ -72,39 +69,47 @@ export default function StudentSavedOpportunitiesPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="space-y-6 pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
-        <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-foreground tracking-tight flex items-center gap-2.5">
-            <Bookmark className="size-7 text-primary" />
-            Saved Opportunities ({savedItems.length})
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Genuine bookmarks saved for review, with real-time deadline monitoring and direct application access.
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCEAD2] pb-5">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#173D32] tracking-tight">
+              Saved Opportunities
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-xs font-bold text-[#173D32]">
+              {savedItems.length}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-[#173D32]/75">
+            Your bookmarked roles with deadline tracking and quick access to Skill Gap analysis.
           </p>
         </div>
 
         <Link href="/opportunities">
-          <PillButton variant="primary" size="md">
+          <PillButton variant="primary" size="sm">
             Explore Opportunities
           </PillButton>
         </Link>
       </div>
 
       {loading ? (
-        <div className="p-16 text-center text-muted-foreground bg-white rounded-3xl border border-border flex flex-col items-center gap-3">
-          <RefreshCw className="size-5 animate-spin text-primary" />
-          <span>Loading saved bookmarks...</span>
+        <div className="p-12 text-center text-[#173D32]/75 bg-white rounded-3xl border border-[#DCEAD2] flex flex-col items-center gap-3 shadow-xs">
+          <RefreshCw className="size-5 animate-spin text-[#4E8C2B]" />
+          <span className="text-xs sm:text-sm font-medium">Loading saved bookmarks...</span>
         </div>
       ) : savedItems.length === 0 ? (
-        <div className="p-16 text-center bg-white rounded-3xl border border-border space-y-4 shadow-xs">
-          <Bookmark className="size-10 text-muted-foreground/60 mx-auto" />
-          <h3 className="font-heading font-bold text-foreground text-base">No saved opportunities yet</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-            Click the bookmark icon on any job, internship, or verified hiring card to save it here for later review.
+        <div className="p-12 text-center bg-white rounded-3xl border border-[#DCEAD2] space-y-4 shadow-xs">
+          <div className="size-12 rounded-2xl bg-[#EAF3E2] border border-[#C8DDB8] flex items-center justify-center mx-auto">
+            <Bookmark className="size-6 text-[#4E8C2B]" />
+          </div>
+          <h3 className="font-heading font-bold text-[#173D32] text-base">
+            No saved opportunities yet
+          </h3>
+          <p className="text-xs text-[#173D32]/75 max-w-sm mx-auto leading-relaxed">
+            Click the bookmark icon on any job or internship card to save it here for later review.
           </p>
-          <div className="pt-2">
+          <div className="pt-1">
             <Link href="/opportunities">
               <PillButton variant="secondary" size="sm">
                 Browse Active Opportunities
@@ -113,69 +118,71 @@ export default function StudentSavedOpportunitiesPage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {savedItems.map(({ bookmarkId, opportunity: opp }) => (
             <div
               key={bookmarkId}
-              className="p-6 rounded-3xl bg-white border border-border shadow-xs flex flex-col justify-between space-y-5 hover:border-primary/40 transition-colors"
+              className="p-5 rounded-3xl bg-white border border-[#DCEAD2] shadow-xs flex flex-col justify-between space-y-4 hover:border-[#A3D977] transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="size-10 rounded-2xl bg-muted flex items-center justify-center font-heading font-bold text-primary text-xs">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="size-10 rounded-2xl bg-[#EAF3E2] border border-[#C8DDB8] flex items-center justify-center font-heading font-bold text-[#173D32] text-xs shrink-0">
                       {opp.employer.substring(0, 2).toUpperCase()}
                     </div>
-                    <div>
-                      <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                        <Building2 className="size-3.5 text-muted-foreground" />
-                        {opp.employer}
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#173D32] flex items-center gap-1.5 truncate">
+                        <Building2 className="size-3.5 text-[#4E8C2B] shrink-0" />
+                        <span className="truncate">{opp.employer}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <MapPin className="size-3 text-muted-foreground" />
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <span className="text-xs text-[#173D32]/70 flex items-center gap-1">
+                          <MapPin className="size-3 text-[#173D32]/55" />
                           {opp.location}
                         </span>
                         {opp.workplaceType && (
-                          <Badge variant="outline" className="text-[10px] uppercase font-semibold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[10px] uppercase font-semibold text-[#173D32]">
                             {opp.workplaceType}
-                          </Badge>
+                          </span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveBookmark(opp.id)}
-                    className="p-2 rounded-xl text-muted-foreground hover:text-danger hover:bg-muted/60 transition-colors cursor-pointer"
-                    title="Remove Bookmark"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
+                  <Tooltip content="Remove bookmark">
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveBookmark(opp.id)}
+                      className="p-2 rounded-xl text-[#173D32]/55 hover:text-danger hover:bg-[#FAFAF5] transition-colors cursor-pointer shrink-0"
+                      aria-label="Remove Bookmark"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </Tooltip>
                 </div>
 
-                <Link href={`/opportunities/${opp.id}`}>
-                  <h3 className="font-heading font-bold text-base sm:text-lg text-foreground hover:text-primary transition-colors">
+                <Link href={`/opportunities/${opp.id}`} className="block">
+                  <h3 className="font-heading font-bold text-base sm:text-lg text-[#173D32] hover:text-[#4E8C2B] transition-colors leading-snug">
                     {opp.title}
                   </h3>
                 </Link>
 
                 {/* Deadline Status Badge */}
-                <div className="flex items-center gap-2 pt-1 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                       opp.isExpired
-                        ? "bg-muted text-muted-foreground border border-border"
+                        ? "bg-[#FAFAF5] text-[#173D32]/60 border-[#DCEAD2]"
                         : opp.deadlineAlert.includes("today") || opp.deadlineAlert.includes("days")
-                        ? "bg-amber-50 text-amber-900 border border-amber-200"
-                        : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        ? "bg-[#EAF3E2] text-[#173D32] border-[#A3D977]"
+                        : "bg-[#FAFAF5] text-[#173D32] border-[#DCEAD2]"
                     }`}
                   >
-                    <Clock className="size-3" />
+                    <Clock className="size-3 text-[#4E8C2B]" />
                     {opp.deadlineAlert}
                   </span>
                   {opp.deadline && (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[11px] text-[#173D32]/65">
                       ({new Date(opp.deadline).toLocaleDateString()})
                     </span>
                   )}
@@ -183,12 +190,24 @@ export default function StudentSavedOpportunitiesPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/60">
-                <Link href={`/opportunities/${opp.id}`}>
-                  <Button variant="outline" size="sm" className="text-xs rounded-full cursor-pointer">
-                    View Details
-                  </Button>
-                </Link>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCEAD2]">
+                <div className="flex items-center gap-2">
+                  <Link href={`/opportunities/${opp.id}`}>
+                    <PillButton variant="secondary" size="sm" className="text-xs">
+                      View Details
+                    </PillButton>
+                  </Link>
+                  <Link href={`/student/skill-gap?opportunityId=${encodeURIComponent(opp.id)}`}>
+                    <PillButton
+                      variant="secondary"
+                      size="sm"
+                      className="text-xs"
+                      icon={<Target className="size-3.5 text-[#4E8C2B]" />}
+                    >
+                      Skill Gap
+                    </PillButton>
+                  </Link>
+                </div>
 
                 <a
                   href={opp.applicationUrl}

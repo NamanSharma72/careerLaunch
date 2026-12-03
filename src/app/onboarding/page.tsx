@@ -28,6 +28,13 @@ import { PillButton } from "@/components/ui/pill-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 interface SkillDraft {
@@ -617,13 +624,13 @@ export default function OnboardingPage() {
                 className={cn(
                   "flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left transition-all text-xs",
                   active
-                    ? "bg-primary/10 border-primary text-primary font-bold"
+                    ? "bg-[#173D32] border-[#173D32] text-white font-bold shadow-xs"
                     : done
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-800 cursor-pointer"
+                    ? "bg-[#EAF3E2] border-[#C8DDB8] text-[#173D32] cursor-pointer hover:bg-[#DFECCF]"
                     : "bg-card border-border text-muted-foreground"
                 )}
               >
-                {done ? <CheckCircle2 className="size-4 shrink-0" /> : <Icon className="size-4 shrink-0" />}
+                {done ? <CheckCircle2 className="size-4 shrink-0 text-[#4E8C2B]" /> : <Icon className="size-4 shrink-0" />}
                 <span className="truncate">{s.label}</span>
               </button>
             );
@@ -675,8 +682,8 @@ export default function OnboardingPage() {
         )}
 
         {resumeBanner && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-            <FileText className="size-4 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#EAF3E2] border border-[#A3D977] text-[#173D32] text-xs flex items-center gap-2 font-medium">
+            <FileText className="size-4 shrink-0 text-[#4E8C2B]" />
             <span>{resumeBanner}</span>
           </div>
         )}
@@ -830,14 +837,32 @@ export default function OnboardingPage() {
                     }}
                     placeholder="Add a skill (e.g. React, Python, SQL)..."
                   />
-                  <select
+                  <Select
                     value={skillCategory}
-                    onChange={(e) => setSkillCategory(e.target.value as "technical" | "non-technical")}
-                    className="px-3 py-2 rounded-xl border border-border bg-background text-xs"
+                    onValueChange={(val) => setSkillCategory(val as "technical" | "non-technical")}
                   >
-                    <option value="technical">Technical</option>
-                    <option value="non-technical">Non-Technical</option>
-                  </select>
+                    <SelectTrigger className="w-[148px] h-10 px-3.5 rounded-xl border border-[#DCEAD2] bg-[#FAFAF5] hover:bg-[#EAF3E2]/50 text-xs font-medium text-[#173D32] shadow-none focus-visible:border-[#173D32] focus-visible:ring-2 focus-visible:ring-[#A3D977]/40 data-[state=open]:border-[#173D32] data-[state=open]:bg-white transition-all cursor-pointer shrink-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      align="start"
+                      className="w-[var(--radix-select-trigger-width)] rounded-xl border border-[#DCEAD2] bg-white p-1.5 shadow-lg shadow-[#173D32]/10 [&_[data-slot=select-viewport]]:space-y-1"
+                    >
+                      <SelectItem
+                        value="technical"
+                        className="rounded-lg py-2 pl-3 pr-8 text-xs font-medium text-[#173D32] cursor-pointer focus:bg-[#FAFAF5] focus:text-[#173D32] data-[state=checked]:bg-[#EAF3E2] data-[state=checked]:font-semibold"
+                      >
+                        Technical
+                      </SelectItem>
+                      <SelectItem
+                        value="non-technical"
+                        className="rounded-lg py-2 pl-3 pr-8 text-xs font-medium text-[#173D32] cursor-pointer focus:bg-[#FAFAF5] focus:text-[#173D32] data-[state=checked]:bg-[#EAF3E2] data-[state=checked]:font-semibold"
+                      >
+                        Non-Technical
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                   <PillButton type="button" variant="secondary" size="sm" onClick={() => addSkill()} className="cursor-pointer shrink-0">
                     <Plus className="size-3.5 mr-1" /> Add
                   </PillButton>
@@ -980,7 +1005,7 @@ export default function OnboardingPage() {
               </div>
 
               {/* Projects Builder */}
-              <div className="space-y-3 p-4 rounded-2xl border border-border bg-muted/20">
+              <div className="space-y-3 p-4 rounded-2xl border border-[#DCEAD2] bg-[#FAFAF5]">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
                   <FolderGit2 className="size-3.5 text-primary" /> Projects ({projects.length})
                 </h3>
@@ -989,23 +1014,27 @@ export default function OnboardingPage() {
                     value={projTitle}
                     onChange={(e) => setProjTitle(e.target.value)}
                     placeholder="Project Title"
+                    className="bg-white"
                   />
                   <Input
                     value={projTech}
                     onChange={(e) => setProjTech(e.target.value)}
                     placeholder="Tech stack (comma-separated)"
+                    className="bg-white"
                   />
                 </div>
                 <Input
                   value={projGithub}
                   onChange={(e) => setProjGithub(e.target.value)}
                   placeholder="GitHub / Demo URL (optional)"
+                  className="bg-white"
                 />
                 <Textarea
                   rows={2}
                   value={projDesc}
                   onChange={(e) => setProjDesc(e.target.value)}
                   placeholder="Brief description of what you built and its impact..."
+                  className="bg-white"
                 />
                 <PillButton type="button" variant="secondary" size="sm" onClick={addProjectItem} className="cursor-pointer">
                   <Plus className="size-3.5 mr-1" /> Add Project
@@ -1036,7 +1065,7 @@ export default function OnboardingPage() {
               </div>
 
               {/* Experience Builder */}
-              <div className="space-y-3 p-4 rounded-2xl border border-border bg-muted/20">
+              <div className="space-y-3 p-4 rounded-2xl border border-[#DCEAD2] bg-[#FAFAF5]">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
                   <Briefcase className="size-3.5 text-primary" /> Work &amp; Internship Experience ({experience.length})
                 </h3>
@@ -1045,22 +1074,26 @@ export default function OnboardingPage() {
                     value={expRole}
                     onChange={(e) => setExpRole(e.target.value)}
                     placeholder="Role / Title (e.g. SWE Intern)"
+                    className="bg-white"
                   />
                   <Input
                     value={expCompany}
                     onChange={(e) => setExpCompany(e.target.value)}
                     placeholder="Company / Organization"
+                    className="bg-white"
                   />
                   <Input
                     value={expStart}
                     onChange={(e) => setExpStart(e.target.value)}
                     placeholder="Start Date (e.g. 2025-05)"
+                    className="bg-white"
                   />
                   <Input
                     value={expEnd}
                     onChange={(e) => setExpEnd(e.target.value)}
                     disabled={expCurrent}
                     placeholder={expCurrent ? "Present" : "End Date (e.g. 2025-08)"}
+                    className="bg-white"
                   />
                 </div>
                 <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
@@ -1076,6 +1109,7 @@ export default function OnboardingPage() {
                   value={expDesc}
                   onChange={(e) => setExpDesc(e.target.value)}
                   placeholder="Key responsibilities and achievements..."
+                  className="bg-white"
                 />
                 <PillButton type="button" variant="secondary" size="sm" onClick={addExperienceItem} className="cursor-pointer">
                   <Plus className="size-3.5 mr-1" /> Add Experience
@@ -1118,7 +1152,7 @@ export default function OnboardingPage() {
               </div>
 
               {/* Certifications */}
-              <div className="space-y-3 p-4 rounded-2xl border border-border bg-muted/20">
+              <div className="space-y-3 p-4 rounded-2xl border border-[#DCEAD2] bg-[#FAFAF5]">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
                   <Award className="size-3.5 text-primary" /> Certifications ({certifications.length})
                 </h3>
@@ -1127,21 +1161,25 @@ export default function OnboardingPage() {
                     value={certName}
                     onChange={(e) => setCertName(e.target.value)}
                     placeholder="Certificate Name"
+                    className="bg-white"
                   />
                   <Input
                     value={certIssuer}
                     onChange={(e) => setCertIssuer(e.target.value)}
                     placeholder="Issuing Organization (e.g. AWS, Coursera)"
+                    className="bg-white"
                   />
                   <Input
                     value={certDate}
                     onChange={(e) => setCertDate(e.target.value)}
                     placeholder="Issue Date (e.g. 2025-10)"
+                    className="bg-white"
                   />
                   <Input
                     value={certUrl}
                     onChange={(e) => setCertUrl(e.target.value)}
                     placeholder="Credential URL (optional)"
+                    className="bg-white"
                   />
                 </div>
                 <PillButton type="button" variant="secondary" size="sm" onClick={addCertificationItem} className="cursor-pointer">
@@ -1170,7 +1208,7 @@ export default function OnboardingPage() {
               </div>
 
               {/* Achievements */}
-              <div className="space-y-3 p-4 rounded-2xl border border-border bg-muted/20">
+              <div className="space-y-3 p-4 rounded-2xl border border-[#DCEAD2] bg-[#FAFAF5]">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
                   <Trophy className="size-3.5 text-primary" /> Achievements &amp; Awards ({achievements.length})
                 </h3>
@@ -1179,11 +1217,13 @@ export default function OnboardingPage() {
                     value={achTitle}
                     onChange={(e) => setAchTitle(e.target.value)}
                     placeholder="Achievement / Award Title"
+                    className="bg-white"
                   />
                   <Input
                     value={achDate}
                     onChange={(e) => setAchDate(e.target.value)}
                     placeholder="Date / Year (e.g. 2025)"
+                    className="bg-white"
                   />
                 </div>
                 <Textarea
@@ -1191,6 +1231,7 @@ export default function OnboardingPage() {
                   value={achDesc}
                   onChange={(e) => setAchDesc(e.target.value)}
                   placeholder="Brief context..."
+                  className="bg-white"
                 />
                 <PillButton type="button" variant="secondary" size="sm" onClick={addAchievementItem} className="cursor-pointer">
                   <Plus className="size-3.5 mr-1" /> Add Achievement

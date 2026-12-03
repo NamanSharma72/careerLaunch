@@ -119,13 +119,23 @@ export interface StudentProfile {
   avatarUrl?: string;
   portfolioUrl?: string;
   githubUrl?: string;
+  leetcodeUrl?: string;
   linkedinUrl?: string;
   skills: SkillItem[];
   projects: ProjectItem[];
   experience: ExperienceItem[];
   certifications: CertificationItem[];
   achievements: AchievementItem[];
+  resume?: ProfileResumeData | null;
   updatedAt: string;
+}
+
+export interface ProfileResumeData {
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  uploadedAt: string;
+  dataUrl: string;
 }
 
 export type CareerProfile = StudentProfile;

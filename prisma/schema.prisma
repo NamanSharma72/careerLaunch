@@ -238,6 +238,7 @@ model Opportunity {
   opportunitySources    OpportunitySource[]
   opportunityChanges    OpportunityChange[]
   applications          Application[]
+  bookmarks             Bookmark[]
 
   @@index([category])
   @@index([locationCountry, locationState, locationCity])
@@ -398,6 +399,7 @@ model User {
   resumes             Resume[]
   roadmaps            StudentRoadmap[]
   intelligenceJobs    ProfileIntelligenceJob[]
+  bookmarks           Bookmark[]
 }
 
 model Session {
@@ -595,6 +597,8 @@ model StudentProfile {
   portfolioUrl     String?
   githubUrl        String?
   linkedinUrl      String?
+  certifications   Json?               @default("[]")
+  achievements     Json?               @default("[]")
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
@@ -604,6 +608,19 @@ model StudentProfile {
   projects         StudentProject[]
   experiences      StudentExperience[]
   preference       StudentPreference?
+}
+
+model Bookmark {
+  id            String      @id @default(uuid())
+  userId        String
+  opportunityId String
+  createdAt     DateTime    @default(now())
+
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId])
+  @@index([userId])
 }
 
 // -------------------------------------------------

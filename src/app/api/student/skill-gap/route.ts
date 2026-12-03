@@ -7,6 +7,7 @@ import { opportunityQueryService } from "@/lib/services/opportunities/opportunit
 import { profileService } from "@/lib/services/student/profileService";
 import { extendedProfileService } from "@/lib/services/student/extendedProfileService";
 import { analyzeSkillGapWithGroq } from "@/lib/services/ai/skillGapAnalyzer";
+import { loadStudentResume, extractTextFromResumePayload } from "@/lib/services/ai/resumeTextExtractor";
 import { OBSERVED_CAREER_ROLES } from "@/lib/services/career-roles/roleCatalogueService";
 import { personalizedJsonResponse } from "@/lib/api/response";
 
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const [opp, profile, skills, projects, experience, interests, preferences] = await Promise.all([
+    const [opp, profile, skills, projects, experience, interests, preferences, resumePayload] = await Promise.all([
       opportunityQueryService.getOpportunityById(opportunityId),
       profileService.getProfile(user.id).catch(() => null),
       extendedProfileService.getStudentSkills(user.id).catch(() => []),
@@ -31,7 +32,20 @@ export async function GET(req: NextRequest) {
       extendedProfileService.getExperiences(user.id).catch(() => []),
       extendedProfileService.getCareerInterests(user.id).catch(() => []),
       extendedProfileService.getPreferences(user.id).catch(() => null),
+      loadStudentResume(user.id).catch(() => null),
     ]);
+
+    let resumeText: string | null = null;
+    if (resumePayload) {
+      try {
+        const extracted = await extractTextFromResumePayload(resumePayload);
+        if (extracted.wordCount >= 15 && extracted.text.trim()) {
+          resumeText = extracted.text.trim();
+        }
+      } catch {
+        // Ignore resume extraction failures so skill gap analysis still succeeds
+      }
+    }
 
     if (!opp) {
       return personalizedJsonResponse(
@@ -88,6 +102,8 @@ export async function GET(req: NextRequest) {
         })),
         preferredWorkModes: preferences?.preferredWorkModes || [],
         preferredLocations: preferences?.preferredLocations || [],
+        resumeText,
+        resumeUpdatedAt: resumePayload?.uploadedAt || null,
       },
       {
         id: opp.id,

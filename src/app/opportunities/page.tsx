@@ -23,22 +23,39 @@ import {
   SlidersHorizontal,
   Code2,
   Target,
+  MessageSquare,
+  Globe,
+  Cpu,
+  Palette,
+  Cloud,
+  Shield,
+  Layers,
+  TrendingUp,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Opportunity } from "@/lib/db";
 import { cn } from "@/lib/utils";
 
 // --- 4 Consolidated Student Dimensions ---
 
 export const JOB_DOMAINS = [
-  { id: "All", label: "All Job Domains", shortLabel: "All Domains", icon: "🌐" },
-  { id: "software", label: "Software Engineering", shortLabel: "Software", icon: "💻" },
-  { id: "data_ai_ml", label: "Data Science, AI & ML", shortLabel: "Data & AI", icon: "🤖" },
-  { id: "design", label: "Product Design & UI/UX", shortLabel: "Design", icon: "🎨" },
-  { id: "devops_cloud", label: "Cloud & DevOps", shortLabel: "Cloud/DevOps", icon: "☁️" },
-  { id: "security", label: "Cybersecurity", shortLabel: "Security", icon: "🛡️" },
-  { id: "product", label: "Product Management", shortLabel: "Product", icon: "🚀" },
-  { id: "business", label: "Business & Analytics", shortLabel: "Business", icon: "📈" },
+  { id: "All", label: "All Job Domains", shortLabel: "All Domains", icon: Globe },
+  { id: "software", label: "Software Engineering", shortLabel: "Software", icon: Code2 },
+  { id: "data_ai_ml", label: "Data Science, AI & ML", shortLabel: "Data & AI", icon: Cpu },
+  { id: "design", label: "Product Design & UI/UX", shortLabel: "Design", icon: Palette },
+  { id: "devops_cloud", label: "Cloud & DevOps", shortLabel: "Cloud/DevOps", icon: Cloud },
+  { id: "security", label: "Cybersecurity", shortLabel: "Security", icon: Shield },
+  { id: "product", label: "Product Management", shortLabel: "Product", icon: Layers },
+  { id: "business", label: "Business & Analytics", shortLabel: "Business", icon: TrendingUp },
 ];
 
 export const POSITION_TYPES = [
@@ -113,6 +130,24 @@ function OpportunitiesExplorerContent() {
   const [selectedDegree, setSelectedDegree] = React.useState(initialDegree);
 
   const [bookmarkedIds, setBookmarkedIds] = React.useState<Set<string>>(new Set());
+
+  // Hydrate bookmarked opportunity IDs from Supabase on mount
+  React.useEffect(() => {
+    let mounted = true;
+    fetch("/api/student/saved", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!mounted || !data?.success || !Array.isArray(data.saved)) return;
+        const ids = new Set<string>(
+          data.saved.map((item: any) => item?.opportunity?.id).filter(Boolean)
+        );
+        setBookmarkedIds(ids);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const requestIdRef = React.useRef(0);
@@ -260,7 +295,7 @@ function OpportunitiesExplorerContent() {
   const getDomainLabel = (domainId?: string | null) => {
     if (!domainId) return "Engineering";
     const found = JOB_DOMAINS.find((d) => d.id === domainId);
-    return found ? `${found.icon} ${found.shortLabel}` : "💻 Tech";
+    return found ? found.shortLabel : "Tech";
   };
 
   const getPositionLabel = (posType?: string | null) => {
@@ -275,37 +310,34 @@ function OpportunitiesExplorerContent() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="space-y-5 pb-8">
       {/* Page Hero Header */}
-      <div className="space-y-3 max-w-3xl">
-        <Badge variant="outline" className="text-xs uppercase tracking-wider text-teal-700 border-teal-600/40 bg-teal-50/50">
-          Student Career Discovery
-        </Badge>
-        <h1 className="font-heading text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
+      <div className="space-y-1.5 max-w-3xl">
+        <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#173D32] tracking-tight">
           Find Your Next Career Milestone
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#173D32]/70 leading-relaxed">
           Targeted discovery filtered across 4 core student dimensions: your job domain, desired position type, graduating year, and degree level.
         </p>
       </div>
 
       {/* Streamlined Filter Control Deck */}
-      <div className="p-6 bg-card rounded-3xl border border-border shadow-xs space-y-6">
+      <div className="p-5 bg-white rounded-3xl border border-[#DCEAD2] shadow-xs space-y-4">
         {/* 1. Keyword & Technical Skill Search Bar */}
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#173D32]/50" />
           <input
             type="text"
             placeholder="Search by role title, company, skills (e.g. Next.js, Python), or keywords..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-sky-50/70 border border-border text-sm focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 text-foreground transition-all"
+            className="w-full pl-10 pr-10 py-3 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] text-sm focus:outline-none focus:bg-white focus:border-[#A3D977] focus:ring-2 focus:ring-[#A3D977]/35 text-[#173D32] placeholder:text-[#173D32]/45 transition-all"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-slate-200 transition-colors"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#173D32]/55 hover:text-[#173D32] hover:bg-[#EAF3E2] transition-colors cursor-pointer"
             >
               <X className="size-4" />
             </button>
@@ -313,11 +345,11 @@ function OpportunitiesExplorerContent() {
         </div>
 
         {/* 2. Job Domain Horizontal Selector */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[#173D32]/80 uppercase tracking-wider flex items-center gap-1.5">
               <span>Job Domain</span>
-              <span className="text-[10px] text-muted-foreground font-normal lowercase">(what field you want to work in)</span>
+              <span className="text-[10px] text-[#173D32]/55 font-normal lowercase">(what field you want to work in)</span>
             </span>
             {selectedDomain !== "All" && (
               <button
@@ -333,21 +365,27 @@ function OpportunitiesExplorerContent() {
           <div className="flex flex-wrap gap-2">
             {JOB_DOMAINS.map((domain) => {
               const isSelected = selectedDomain === domain.id;
+              const DomainIcon = domain.icon;
               return (
                 <button
                   key={domain.id}
                   type="button"
                   onClick={() => handleFilterChange(setSelectedDomain, domain.id)}
                   className={cn(
-                    "px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5",
+                    "px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5",
                     isSelected
-                      ? "bg-primary border-primary text-primary-foreground shadow-xs scale-[1.02]"
-                      : "bg-sky-50 border-border text-foreground/80 hover:border-teal-600/40 hover:bg-sky-100/60"
+                      ? "bg-[#173D32] border-[#173D32] text-white shadow-xs"
+                      : "bg-[#EAF3E2]/70 border-[#DCEAD2] text-[#173D32] hover:border-[#A3D977] hover:bg-[#EAF3E2]"
                   )}
                 >
-                  <span>{domain.icon}</span>
+                  <DomainIcon
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      isSelected ? "text-[#A3D977]" : "text-[#4E8C2B]"
+                    )}
+                  />
                   <span>{domain.shortLabel}</span>
-                  {isSelected && domain.id !== "All" && <CheckCircle2 className="size-3.5 ml-0.5" />}
+                  {isSelected && domain.id !== "All" && <CheckCircle2 className="size-3.5 ml-0.5 text-[#A3D977]" />}
                 </button>
               );
             })}
@@ -356,68 +394,76 @@ function OpportunitiesExplorerContent() {
 
         {/* 3. Core 3 Target Dropdowns: Position Type, Graduating Year, Degree Level */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-border">
-          {/* Position Type */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-              <Briefcase className="size-3.5 text-teal-600" />
-              <span>Position Type</span>
-            </label>
-            <div className="relative">
-              <select
-                value={selectedPosition}
-                onChange={(e) => handleFilterChange(setSelectedPosition, e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-border bg-sky-50 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 cursor-pointer font-medium"
-              >
-                {POSITION_TYPES.map((pt) => (
-                  <option key={pt.value} value={pt.value}>
-                    {pt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Graduating Year */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-              <Calendar className="size-3.5 text-teal-600" />
-              <span>Graduating Year</span>
-            </label>
-            <div className="relative">
-              <select
-                value={selectedGradYear}
-                onChange={(e) => handleFilterChange(setSelectedGradYear, e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-border bg-sky-50 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 cursor-pointer font-medium"
-              >
-                {GRADUATION_YEARS.map((gy) => (
-                  <option key={gy.value} value={gy.value}>
-                    {gy.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Degree Level */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
-              <GraduationCap className="size-3.5 text-teal-600" />
-              <span>Degree Level</span>
-            </label>
-            <div className="relative">
-              <select
-                value={selectedDegree}
-                onChange={(e) => handleFilterChange(setSelectedDegree, e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-border bg-sky-50 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/40 cursor-pointer font-medium"
-              >
-                {DEGREE_LEVELS.map((dl) => (
-                  <option key={dl.value} value={dl.value}>
-                    {dl.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+          {[
+            {
+              key: "position",
+              label: "Position Type",
+              icon: Briefcase,
+              value: selectedPosition,
+              setter: setSelectedPosition,
+              options: POSITION_TYPES,
+            },
+            {
+              key: "gradYear",
+              label: "Graduating Year",
+              icon: Calendar,
+              value: selectedGradYear,
+              setter: setSelectedGradYear,
+              options: GRADUATION_YEARS,
+            },
+            {
+              key: "degree",
+              label: "Degree Level",
+              icon: GraduationCap,
+              value: selectedDegree,
+              setter: setSelectedDegree,
+              options: DEGREE_LEVELS,
+            },
+          ].map(({ key, label, icon: Icon, value, setter, options }) => {
+            const isFiltered = value !== "All";
+            return (
+              <div key={key} className="space-y-1.5">
+                <label className="text-[11px] font-bold text-[#173D32]/75 uppercase tracking-wider flex items-center gap-1.5">
+                  <Icon className="size-3.5 text-[#4E8C2B]" />
+                  <span>{label}</span>
+                </label>
+                <Select
+                  value={value}
+                  onValueChange={(next) => handleFilterChange(setter, next)}
+                >
+                  <SelectTrigger
+                    className={cn(
+                      "w-full h-10 px-3.5 rounded-full border text-xs font-medium shadow-none transition-all cursor-pointer",
+                      "focus-visible:border-[#A3D977] focus-visible:ring-2 focus-visible:ring-[#A3D977]/35",
+                      "data-[state=open]:border-[#4E8C2B] data-[state=open]:ring-2 data-[state=open]:ring-[#A3D977]/35 data-[state=open]:bg-white",
+                      isFiltered
+                        ? "border-[#C8DDB8] bg-[#EAF3E2] text-[#173D32] font-semibold hover:bg-[#DCEAD2]/60"
+                        : "border-[#DCEAD2] bg-[#FAFAF5] text-[#173D32] hover:bg-[#EAF3E2]/50 hover:border-[#A3D977]"
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent
+                    position="popper"
+                    side="bottom"
+                    sideOffset={6}
+                    align="start"
+                    className="w-[var(--radix-select-trigger-width)] rounded-2xl border border-[#DCEAD2] bg-white p-1.5 shadow-xl shadow-[#173D32]/10"
+                  >
+                    {options.map((opt) => (
+                      <SelectItem
+                        key={opt.value}
+                        value={opt.value}
+                        className="rounded-xl py-2 pl-3 pr-8 text-xs font-medium text-[#173D32] cursor-pointer focus:bg-[#EAF3E2] focus:text-[#173D32] data-[state=checked]:bg-[#EAF3E2] data-[state=checked]:text-[#173D32] data-[state=checked]:font-semibold"
+                      >
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            );
+          })}
         </div>
 
         {/* 4. Active Filters Tray */}
@@ -506,11 +552,12 @@ function OpportunitiesExplorerContent() {
       </div>
 
       {/* Results Header */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+      <div className="flex items-center justify-between text-xs text-[#173D32]/70 px-1">
         <span>
-          Showing <strong>{opportunities.length}</strong> of <strong>{totalCount}</strong> verified opportunities
+          Showing <strong className="text-[#173D32]">{opportunities.length}</strong> of{" "}
+          <strong className="text-[#173D32]">{totalCount}</strong> opportunities
           {totalPages > 1 && (
-            <span className="text-slate-400 ml-1.5">(Page {currentPage} of {totalPages})</span>
+            <span className="text-[#173D32]/50 ml-1.5">(Page {currentPage} of {totalPages})</span>
           )}
         </span>
         {hasActiveFilters && (
@@ -620,12 +667,6 @@ function OpportunitiesExplorerContent() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      {(opp as any).isFresh && (
-                        <Badge variant="outline" className="text-[10px] text-emerald-700 bg-emerald-50 border-emerald-200 flex items-center gap-1 font-semibold">
-                          <CheckCircle2 className="size-3 text-emerald-600" />
-                          Verified
-                        </Badge>
-                      )}
                       {getUrgencyBadge(opp.deadline)}
                       <button
                         type="button"
@@ -652,27 +693,6 @@ function OpportunitiesExplorerContent() {
                       {(opp as any).summary || opp.description}
                     </p>
                   </div>
-
-                  {/* Student Academic Eligibility Tags (Degree & Grad Year) */}
-                  {(oppDegrees.length > 0 || oppYears.length > 0 || typeof enriched?.minCgpa === "number") && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {oppDegrees.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[10px] text-blue-800 font-medium">
-                          🎓 {oppDegrees.slice(0, 3).join(", ")}
-                        </span>
-                      )}
-                      {oppYears.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[10px] text-indigo-800 font-medium">
-                          Class of {oppYears.join(", ")}
-                        </span>
-                      )}
-                      {typeof enriched?.minCgpa === "number" && (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] text-amber-800 font-medium">
-                          Min CGPA: {enriched.minCgpa}
-                        </span>
-                      )}
-                    </div>
-                  )}
 
                   {/* Skills tags - Required vs Preferred */}
                   <div className="space-y-1.5 pt-1">
@@ -730,15 +750,9 @@ function OpportunitiesExplorerContent() {
                 </div>
 
                 {/* Bottom line: Compensation + Location + Details */}
-                <div className="border-t border-border pt-3 space-y-2">
+                <div className="border-t border-border pt-3 space-y-2 mt-auto">
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                     <div className="flex items-center gap-3">
-                      {(opp as any).lastVerifiedAt && (
-                        <span className="flex items-center gap-1 text-slate-600">
-                          <Clock className="size-3 text-emerald-600" />
-                          Verified {formatTimeAgo((opp as any).lastVerifiedAt)}
-                        </span>
-                      )}
                       {(opp as any).sourceName && (
                         <span>Source: <strong className="text-foreground">{(opp as any).sourceName}</strong></span>
                       )}
@@ -759,17 +773,25 @@ function OpportunitiesExplorerContent() {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-                    <div className="flex items-center gap-3">
-                      <span className="font-bold text-foreground">{opp.stipendSalary || "Competitive"}</span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1 text-muted-foreground">
-                        <MapPin className="size-3" />
-                        {opp.location}
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {opp.stipendSalary && !/competitive/i.test(opp.stipendSalary) && (
+                        <>
+                          <span className="font-bold text-foreground whitespace-nowrap shrink-0">
+                            {opp.stipendSalary}
+                          </span>
+                          <span className="shrink-0">•</span>
+                        </>
+                      )}
+                      <span className="flex items-center gap-1 text-muted-foreground min-w-0" title={opp.location}>
+                        <MapPin className="size-3 shrink-0" />
+                        <span className="truncate">
+                          {(opp.location || "").split(",")[0].trim() || opp.location}
+                        </span>
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 shrink-0">
                       <span
                         role="button"
                         tabIndex={0}
@@ -785,15 +807,36 @@ function OpportunitiesExplorerContent() {
                             router.push(`/student/skill-gap?opportunityId=${encodeURIComponent(opp.id)}`);
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 hover:bg-teal-100 text-[11px] font-semibold cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] hover:bg-[#DCEAD2] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
-                        <Target className="size-3" />
+                        <Target className="size-3 shrink-0 text-[#4E8C2B]" />
                         Skill Gap
                       </span>
 
-                      <span className="text-link font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          router.push(`/student/interview-prep?opportunityId=${encodeURIComponent(opp.id)}`);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            router.push(`/student/interview-prep?opportunityId=${encodeURIComponent(opp.id)}`);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32] hover:bg-[#EAF3E2] hover:border-[#C8DDB8] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      >
+                        <MessageSquare className="size-3 shrink-0 text-[#4E8C2B]" />
+                        Interview Prep
+                      </span>
+
+                      <span className="text-link font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
                         View Details
-                        <ArrowRight className="size-3.5" />
+                        <ArrowRight className="size-3.5 shrink-0" />
                       </span>
                     </div>
                   </div>
@@ -806,38 +849,68 @@ function OpportunitiesExplorerContent() {
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-6 border-t border-border">
-          <button
-            type="button"
-            disabled={currentPage <= 1 || loading}
-            onClick={() => {
-              setCurrentPage((p) => Math.max(1, p - 1));
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="px-4 py-2 text-xs font-semibold rounded-xl border border-border bg-card hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-foreground cursor-pointer"
-          >
-            ← Previous Page
-          </button>
+        <div className="pt-4 border-t border-[#DCEAD2] flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span className="text-xs text-[#173D32]/65 font-medium">
+            Page {currentPage} of {totalPages} ({totalCount} total)
+          </span>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <span>Page</span>
-            <span className="font-bold text-foreground">{currentPage}</span>
-            <span>of</span>
-            <span className="font-bold text-foreground">{totalPages}</span>
-            <span className="text-slate-400">({totalCount} total)</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={currentPage <= 1 || loading}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#DCEAD2] bg-white hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32] disabled:opacity-40 cursor-pointer disabled:cursor-default transition-colors"
+            >
+              <ChevronLeft className="size-3.5" />
+              Previous
+            </button>
+
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+              .map((page, idx, arr) => {
+                const prev = arr[idx - 1];
+                const showEllipsis = prev && page - prev > 1;
+                return (
+                  <React.Fragment key={page}>
+                    {showEllipsis && (
+                      <span className="px-1.5 text-xs text-[#173D32]/50">...</span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setCurrentPage(page);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className={cn(
+                        "size-8 rounded-full text-xs font-bold transition-colors cursor-pointer disabled:cursor-default",
+                        page === currentPage
+                          ? "bg-[#173D32] text-white"
+                          : "bg-white border border-[#DCEAD2] text-[#173D32] hover:bg-[#EAF3E2]"
+                      )}
+                    >
+                      {page}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
+
+            <button
+              type="button"
+              disabled={currentPage >= totalPages || loading}
+              onClick={() => {
+                setCurrentPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#DCEAD2] bg-white hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32] disabled:opacity-40 cursor-pointer disabled:cursor-default transition-colors"
+            >
+              Next
+              <ChevronRight className="size-3.5" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            disabled={currentPage >= totalPages || loading}
-            onClick={() => {
-              setCurrentPage((p) => Math.min(totalPages, p + 1));
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="px-4 py-2 text-xs font-semibold rounded-xl border border-border bg-card hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-foreground cursor-pointer"
-          >
-            Next Page →
-          </button>
         </div>
       )}
     </div>

@@ -1,13 +1,13 @@
 {
-  "lastGreenhouseRun": "2026-11-27T11:10:47.346Z",
-  "lastAdzunaRun": "2026-11-27T10:36:27.598Z",
-  "adzunaCallsUsedTotal": 4,
+  "lastGreenhouseRun": "2026-12-02T09:33:52.159Z",
+  "lastAdzunaRun": "2026-11-28T12:21:18.191Z",
+  "adzunaCallsUsedTotal": 6,
   "adzunaMonthlyQuota": 25,
   "lastRunSummary": {
-    "totalOpportunities": 146,
+    "totalOpportunities": 226,
     "lastAction": "auto_background_greenhouse_sync",
-    "timestamp": "2026-11-27T11:10:47.346Z",
-    "added": 0,
-    "updated": 136
+    "timestamp": "2026-12-02T09:33:52.159Z",
+    "added": 13,
+    "updated": 121
   }
 }

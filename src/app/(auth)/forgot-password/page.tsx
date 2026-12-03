@@ -74,7 +74,7 @@ export default function ForgotPasswordPage() {
           <div className="space-y-1">
             <h3 className="font-heading text-lg font-bold text-foreground">Check Your Inbox</h3>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-sm mx-auto">
-              {successData.message}
+              {successData.message} If you don&apos;t see it within a minute, check your spam folder.
             </p>
           </div>
 

@@ -7,7 +7,7 @@
  *    (Stripe, MongoDB, Okta, InMobi, Rubrik, GitLab, Elastic, Twilio, Airbnb, Coinbase, Datadog, Coursera, etc.)
  *    Zero rate limits, zero API key needed, verified direct application links.
  * 2. Adzuna India API (/in/) for broad Indian tech hubs (Bengaluru, Hyderabad, Pune, Gurugram, etc.)
- *    Consciously budgeted to make only 2 API calls (fetching ~50 jobs) to preserve your 25-call free tier.
+ *    Consciously budgeted to make only 2 API calls (fetching up to 100 jobs) to preserve your 25-call free tier.
  */
 
 import fs from "fs";
@@ -165,8 +165,8 @@ export async function fetchAdzunaIndiaJobs(): Promise<Opportunity[]> {
   console.log("\n📡 Ingesting from Adzuna India API (Budgeting exactly 2 calls to preserve your quota)...");
 
   const queries = [
-    { what: "software engineer intern", where: "India", count: 25 },
-    { what: "graduate software developer", where: "India", count: 25 },
+    { what: "software engineer intern", where: "India", count: 50 },
+    { what: "graduate software developer", where: "India", count: 50 },
   ];
 
   const adzunaOpportunities: Opportunity[] = [];

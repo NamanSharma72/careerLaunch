@@ -7,11 +7,25 @@ import { applicationTrackingService } from "@/lib/services/applications/applicat
 import { personalizedJsonResponse } from "@/lib/api/response";
 import { z } from "zod";
 
-const SubmitApplicationSchema = z.object({
-  opportunityId: z.string().min(1, "Opportunity ID is required"),
-  resumeId: z.string().nullable().optional(),
-  coverNote: z.string().nullable().optional(),
-});
+const SubmitApplicationSchema = z.union([
+  z.object({
+    opportunityId: z.string().min(1, "Opportunity ID is required"),
+    resumeId: z.string().nullable().optional(),
+    coverNote: z.string().nullable().optional(),
+  }),
+  z.object({
+    external: z.literal(true),
+    title: z.string().min(1, "Role title is required"),
+    employer: z.string().min(1, "Company name is required"),
+    location: z.string().optional(),
+    applicationUrl: z.string().optional(),
+    status: z
+      .enum(["SUBMITTED", "UNDER_REVIEW", "INTERVIEWING", "OFFERED", "REJECTED", "WITHDRAWN"])
+      .optional(),
+    coverNote: z.string().nullable().optional(),
+    followUpDate: z.string().nullable().optional(),
+  }),
+]);
 
 function normalizeStatusString(status: string): string {
   if (!status) return status;
@@ -25,15 +39,19 @@ function normalizeStatusString(status: string): string {
 
 const UpdateStatusSchema = z.object({
   id: z.string().min(1, "Application ID is required"),
-  status: z.enum([
-    "SUBMITTED",
-    "UNDER_REVIEW",
-    "INTERVIEWING",
-    "OFFERED",
-    "REJECTED",
-    "WITHDRAWN",
-  ]),
+  status: z
+    .enum([
+      "SUBMITTED",
+      "UNDER_REVIEW",
+      "INTERVIEWING",
+      "OFFERED",
+      "REJECTED",
+      "WITHDRAWN",
+    ])
+    .optional(),
   note: z.string().optional(),
+  coverNote: z.string().nullable().optional(),
+  followUpDate: z.string().nullable().optional(),
 });
 
 /**
@@ -76,12 +94,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { opportunityId, resumeId, coverNote } = validation.data;
-    const application = await applicationTrackingService.submitApplication(
-      user.id,
-      opportunityId,
-      { resumeId, coverNote }
-    );
+    const parsed = validation.data;
+    const application =
+      "external" in parsed && parsed.external
+        ? await applicationTrackingService.submitExternalApplication(user.id, parsed)
+        : await applicationTrackingService.submitApplication(
+            user.id,
+            (parsed as { opportunityId: string }).opportunityId,
+            {
+              resumeId: (parsed as { resumeId?: string | null }).resumeId,
+              coverNote: parsed.coverNote,
+            }
+          );
 
     return personalizedJsonResponse({
       success: true,
@@ -120,13 +144,24 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const { id, status, note } = validation.data;
-    const application = await applicationTrackingService.updateApplicationStatus(
-      user.id,
-      id,
-      status,
-      note
-    );
+    const { id, status, note, coverNote, followUpDate } = validation.data;
+    let application = status
+      ? await applicationTrackingService.updateApplicationStatus(user.id, id, status, note)
+      : await applicationTrackingService.getApplicationById(user.id, id);
+
+    if (!application) {
+      return personalizedJsonResponse(
+        { success: false, error: `Application '${id}' not found.` },
+        { status: 404 }
+      );
+    }
+
+    if (coverNote !== undefined || followUpDate !== undefined) {
+      application = await applicationTrackingService.updateApplicationDetails(user.id, id, {
+        coverNote,
+        followUpDate,
+      });
+    }
 
     return personalizedJsonResponse({
       success: true,

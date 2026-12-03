@@ -5,137 +5,136 @@
 /* -------------------------------------------------------------------------- */
 
 :root {
-  /* Core Palette: "Refreshing Summer Fun" */
-  --sky: #8ECAE6;    /* light blue */
-  --teal: #219EBC;   /* bright teal-blue */
-  --navy: #023047;   /* deep navy */
-  --amber: #FFB703;  /* golden yellow */
-  --orange: #FB8500; /* vivid orange */
+  /* Core Palette: Botanical Pine & Sage (#173D32, #A3D977, #FAFAF5, #FFFFFF, #EAF3E2) */
+  --sky: #A3D977;    /* pistachio sage accent */
+  --teal: #1F5A4A;   /* medium forest green */
+  --navy: #173D32;   /* deep forest pine */
+  --amber: #A3D977;  /* pistachio lime highlight */
+  --orange: #173D32; /* deep forest primary */
 
-  /* Derived Supporting Shades (same hues only) */
-  --navy-950: #01202F;   /* darker navy for gradient ends */
-  --navy-800: #0A4560;
-  --navy-700: #0F5A7A;
-  --sky-50: #F1F9FD;     /* page tint */
-  --sky-100: #DCEFF8;
-  --sky-200: #BFE2F2;
-  --teal-600: #1A7F96;   /* darker teal for text/links on light backgrounds */
-  --orange-600: #D96F00; /* pressed state */
-  --amber-300: #FFD25A;  /* hover accent */
+  /* Derived Supporting Shades */
+  --navy-950: #0F2A22;
+  --navy-800: #1D4D3F;
+  --navy-700: #256150;
+  --sky-50: #FAFAF5;     /* warm alabaster canvas */
+  --sky-100: #EAF3E2;    /* soft mint-sage tint */
+  --sky-200: #D3E4C5;    /* subtle sage border */
+  --teal-600: #1F5A4A;   /* accessible forest green for text/links */
+  --orange-600: #0F2A22; /* pressed state */
+  --amber-300: #B8E692;  /* hover accent */
 
-  /* Chart Palette Order: teal, orange, sky, amber, navy-700 */
-  --chart-1: #219EBC;
-  --chart-2: #FB8500;
-  --chart-3: #8ECAE6;
-  --chart-4: #FFB703;
-  --chart-5: #0F5A7A;
+  /* Chart Palette */
+  --chart-1: #173D32;
+  --chart-2: #A3D977;
+  --chart-3: #2E6F5B;
+  --chart-4: #7BB652;
+  --chart-5: #EAF3E2;
 
   /* Semantic Status Colors (Dark Theme Default) */
   --success: #2FA36B;
   --success-foreground: #FFFFFF;
-  --warning: #FFB703;
-  --warning-foreground: #023047;
+  --warning: #D97706;
+  --warning-foreground: #FFFFFF;
   --danger: #D62839;
   --danger-foreground: #FFFFFF;
-  --info: #219EBC;
-  --info-foreground: #023047;
+  --info: #1F5A4A;
+  --info-foreground: #FFFFFF;
 
-  /* Dark Theme Mappings (DEFAULT for marketing & auth) */
-  --background: #023047;
-  --background-end: #01202F;
-  --foreground: #F1F9FD;
-  --muted: rgba(142, 202, 230, 0.70);
-  --muted-foreground: rgba(142, 202, 230, 0.70);
-  --border: rgba(142, 202, 230, 0.18);
+  /* Dark Theme Mappings */
+  --background: #173D32;
+  --background-end: #0F2A22;
+  --foreground: #FAFAF5;
+  --muted: rgba(234, 243, 226, 0.72);
+  --muted-foreground: rgba(234, 243, 226, 0.72);
+  --border: rgba(234, 243, 226, 0.18);
   --card: rgba(255, 255, 255, 0.07);
-  --card-foreground: #F1F9FD;
+  --card-foreground: #FAFAF5;
 
-  /* Primary Action Button: fill --orange, text --navy, hover --amber, pressed --orange-600 */
-  --primary: #FB8500;
-  --primary-hover: #FFB703;
-  --primary-active: #D96F00;
-  --primary-foreground: #023047;
+  /* Primary Action Button on Dark: #A3D977 fill, #173D32 text */
+  --primary: #A3D977;
+  --primary-hover: #B8E692;
+  --primary-active: #8CC660;
+  --primary-foreground: #173D32;
 
-  /* Secondary Button: outlined --sky pill on dark */
-  --secondary: rgba(142, 202, 230, 0.12);
-  --secondary-foreground: #F1F9FD;
-  --secondary-border: #8ECAE6;
+  /* Secondary Button on Dark */
+  --secondary: rgba(234, 243, 226, 0.12);
+  --secondary-foreground: #FAFAF5;
+  --secondary-border: rgba(234, 243, 226, 0.35);
 
-  /* Accent: --amber on dark (headlines, stat-tile borders, progress, active underline) */
-  --accent: #FFB703;
-  --accent-hover: #FFD25A;
-  --accent-foreground: #023047;
-  --accent-text: #FFB703;
+  /* Accent */
+  --accent: #A3D977;
+  --accent-hover: #B8E692;
+  --accent-foreground: #173D32;
+  --accent-text: #A3D977;
 
-  /* Links: --sky on dark */
-  --link: #8ECAE6;
+  /* Links */
+  --link: #A3D977;
 
-  /* Active nav pill: sky-50 fill with navy text */
-  --nav-active: #F1F9FD;
-  --nav-active-foreground: #023047;
+  /* Active nav pill */
+  --nav-active: #EAF3E2;
+  --nav-active-foreground: #173D32;
 
   --destructive: #D62839;
   --destructive-foreground: #FFFFFF;
-  --input: rgba(142, 202, 230, 0.18);
-  --ring: #FFB703;
+  --input: rgba(234, 243, 226, 0.2);
+  --ring: #A3D977;
 
-  /* Glows behind illustrations: rgba(--teal, 0.35) + rgba(--orange, 0.15) */
-  --glow-teal: rgba(33, 158, 188, 0.35);
-  --glow-orange: rgba(251, 133, 0, 0.15);
+  --glow-teal: rgba(163, 217, 119, 0.22);
+  --glow-orange: rgba(23, 61, 50, 0.25);
 }
 
 [data-theme="light"] {
-  /* Light Theme Mappings (dashboards, tables, forms) */
-  --background: #F1F9FD;
-  --background-end: #F1F9FD;
-  --foreground: #023047;
-  --muted: rgba(2, 48, 71, 0.70);
-  --muted-foreground: rgba(2, 48, 71, 0.70);
-  --border: #BFE2F2;
+  /* Light Theme Mappings (#FAFAF5 canvas, #FFFFFF cards, #EAF3E2 tints, #173D32 forest ink) */
+  --background: #FAFAF5;
+  --background-end: #FAFAF5;
+  --foreground: #173D32;
+  --muted: rgba(23, 61, 50, 0.68);
+  --muted-foreground: rgba(23, 61, 50, 0.68);
+  --border: #DCEAD2;
   --card: #FFFFFF;
-  --card-foreground: #023047;
+  --card-foreground: #173D32;
 
-  /* Primary Action Button: fill --orange, text --navy, hover --amber, pressed --orange-600 */
-  --primary: #FB8500;
-  --primary-hover: #FFB703;
-  --primary-active: #D96F00;
-  --primary-foreground: #023047;
+  /* Primary Action Button on Light: #173D32 Deep Pine fill, #FFFFFF crisp text */
+  --primary: #173D32;
+  --primary-hover: #215445;
+  --primary-active: #0F2A22;
+  --primary-foreground: #FFFFFF;
 
-  /* Secondary Button: outlined --teal-600 on light */
-  --secondary: rgba(26, 127, 150, 0.08);
-  --secondary-foreground: #1A7F96;
-  --secondary-border: #1A7F96;
+  /* Secondary Button on Light: #EAF3E2 soft sage pill */
+  --secondary: #EAF3E2;
+  --secondary-foreground: #173D32;
+  --secondary-border: #C8DDB8;
 
-  /* Accent: --orange for borders/fills on light; --teal-600 for accessible text on light */
-  --accent: #FB8500;
-  --accent-hover: #FFB703;
-  --accent-foreground: #023047;
-  --accent-text: #1A7F96;
+  /* Accent */
+  --accent: #A3D977;
+  --accent-hover: #B8E692;
+  --accent-foreground: #173D32;
+  --accent-text: #1F5A4A;
 
-  /* Links: --teal-600 on light */
-  --link: #1A7F96;
+  /* Links */
+  --link: #1F5A4A;
 
   /* Active nav pill */
-  --nav-active: #F1F9FD;
-  --nav-active-foreground: #023047;
+  --nav-active: #EAF3E2;
+  --nav-active-foreground: #173D32;
 
-  /* Semantic Status Colors (Light Theme) */
-  --success: #237A50;
+  /* Semantic Status Colors */
+  --success: #1F6F4A;
   --success-foreground: #FFFFFF;
-  --warning: #FFB703;
-  --warning-foreground: #023047;
-  --danger: #D62839;
+  --warning: #B45309;
+  --warning-foreground: #FFFFFF;
+  --danger: #C81E32;
   --danger-foreground: #FFFFFF;
-  --info: #1A7F96;
+  --info: #1F5A4A;
   --info-foreground: #FFFFFF;
 
-  --destructive: #D62839;
+  --destructive: #C81E32;
   --destructive-foreground: #FFFFFF;
-  --input: #BFE2F2;
-  --ring: #FFB703;
+  --input: #DCEAD2;
+  --ring: #A3D977;
 
-  --glow-teal: rgba(33, 158, 188, 0.25);
-  --glow-orange: rgba(251, 133, 0, 0.12);
+  --glow-teal: rgba(163, 217, 119, 0.25);
+  --glow-orange: rgba(234, 243, 226, 0.5);
 }
 
 @theme inline {
@@ -235,8 +234,35 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Custom sleek Botanical Sage scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #C8DDB8 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #C8DDB8;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #4E8C2B;
+}
+
 body {
-  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-950) 100%);
+  background-color: var(--navy-950);
+  background-image: linear-gradient(180deg, var(--navy) 0%, var(--navy-950) 100%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans);
   min-height: 100vh;
@@ -299,7 +325,42 @@ body {
 
 [data-theme="light"] .glass-card {
   background: #FFFFFF;
-  border: 1px solid #BFE2F2;
+  border: 1px solid #DCEAD2;
+}
+
+/* Harmonize dashboard & utility surfaces with Botanical Pine & Sage palette */
+[data-theme="light"] .bg-sky-50,
+[data-theme="light"] .bg-sky-50\/70 {
+  background-color: #EAF3E2 !important;
+}
+
+[data-theme="light"] .bg-teal-50,
+[data-theme="light"] .bg-teal-50\/50 {
+  background-color: #EAF3E2 !important;
+}
+
+[data-theme="light"] .bg-teal-100 {
+  background-color: #D7EAC7 !important;
+}
+
+[data-theme="light"] .bg-teal-600 {
+  background-color: #173D32 !important;
+}
+
+[data-theme="light"] .border-teal-200,
+[data-theme="light"] .border-teal-300,
+[data-theme="light"] .border-sky-200,
+[data-theme="light"] .border-sky-200\/80,
+[data-theme="light"] .border-sky-200\/90 {
+  border-color: #D4E4C7 !important;
+}
+
+[data-theme="light"] .text-teal-600,
+[data-theme="light"] .text-teal-700,
+[data-theme="light"] .text-teal-800,
+[data-theme="light"] .text-teal-900,
+[data-theme="light"] .text-teal-950 {
+  color: #173D32 !important;
 }
 
 /* -------------------------------------------------------------------------- */

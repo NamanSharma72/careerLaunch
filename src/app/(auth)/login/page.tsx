@@ -3,21 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Mail, Lock, AlertCircle, ArrowRight, Eye, EyeOff, Sparkles } from "lucide-react";
+import { Mail, Lock, AlertCircle, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { PillButton } from "@/components/ui/pill-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-const DEMO_ACCOUNTS = [
-  { role: "Student", email: "student@careerlaunch.com", label: "Student" },
-  { role: "Job Seeker", email: "jobseeker@careerlaunch.com", label: "Job Seeker" },
-  { role: "Admin", email: "admin@careerlaunch.com", label: "Internal Admin" },
-];
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTarget = searchParams.get("redirect");
+  const verifySent = searchParams.get("verify") === "sent";
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -26,6 +21,9 @@ function LoginForm() {
 
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = React.useState(false);
+  const [resendingVerify, setResendingVerify] = React.useState(false);
+  const [resendNotice, setResendNotice] = React.useState<string | null>(null);
   const [remainingAttempts, setRemainingAttempts] = React.useState<number | null>(null);
   const [lockoutSeconds, setLockoutSeconds] = React.useState<number | null>(null);
 
@@ -38,15 +36,11 @@ function LoginForm() {
     return () => clearInterval(timer);
   }, [lockoutSeconds]);
 
-  const fillDemoAccount = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword("Password123!");
-    setError(null);
-  };
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNeedsVerification(false);
+    setResendNotice(null);
     setLoading(true);
 
     try {
@@ -60,6 +54,7 @@ function LoginForm() {
 
       if (!res.ok || !data.success) {
         setError(data.error || "Failed to sign in.");
+        setNeedsVerification(data.code === "EMAIL_NOT_VERIFIED");
         if (data.remainingAttempts !== undefined) {
           setRemainingAttempts(data.remainingAttempts);
         }
@@ -91,45 +86,67 @@ function LoginForm() {
         </p>
       </div>
 
+      {verifySent && !error && (
+        <div className="p-3.5 rounded-xl border border-success/40 bg-success/10 text-foreground text-xs flex items-center gap-2.5">
+          <CheckCircle2 className="size-4 text-success shrink-0" />
+          <span>Account created! Please check your inbox and click the verification link before signing in.</span>
+        </div>
+      )}
+
       {/* Error or Rate Limit Alert */}
       {error && (
-        <div className="p-3.5 rounded-xl border border-danger/50 bg-danger/15 text-foreground text-xs space-y-1">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="size-4 text-danger shrink-0" />
-            <span className="font-semibold">{error}</span>
+        <div className="p-3.5 rounded-xl border border-[#A3D977] bg-[#EAF3E2] text-[#173D32] text-xs space-y-1.5">
+          <div className="flex items-start gap-2">
+            {needsVerification ? (
+              <Mail className="size-4 text-[#4E8C2B] shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="size-4 text-[#173D32] shrink-0 mt-0.5" />
+            )}
+            <span className="font-semibold leading-relaxed">{error}</span>
           </div>
           {remainingAttempts !== null && remainingAttempts > 0 && (
-            <p className="text-[11px] text-muted-foreground pl-6">
+            <p className="text-[11px] text-[#173D32]/80 pl-6">
               You have {remainingAttempts} attempt(s) remaining before account lockout.
             </p>
           )}
           {lockoutSeconds !== null && lockoutSeconds > 0 && (
-            <p className="text-[11px] text-danger font-medium pl-6">
+            <p className="text-[11px] text-[#173D32] font-medium pl-6">
               Account locked due to rate limiting. Retry in {lockoutSeconds}s.
             </p>
           )}
+          {needsVerification && email.trim() && (
+            <div className="pl-6 pt-0.5 space-y-1">
+              <button
+                type="button"
+                disabled={resendingVerify}
+                onClick={async () => {
+                  setResendingVerify(true);
+                  setResendNotice(null);
+                  try {
+                    const r = await fetch("/api/auth/verify-email", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ email: email.trim(), resend: true }),
+                    });
+                    const d = await r.json();
+                    setResendNotice(d?.message || "Verification email sent.");
+                  } catch {
+                    setResendNotice("Could not resend verification email right now.");
+                  } finally {
+                    setResendingVerify(false);
+                  }
+                }}
+                className="text-[11px] font-bold text-[#173D32] underline underline-offset-2 hover:text-[#4E8C2B] cursor-pointer disabled:opacity-50"
+              >
+                {resendingVerify ? "Sending verification email..." : "Resend verification email →"}
+              </button>
+              {resendNotice && (
+                <p className="text-[11px] text-[#173D32]/85">{resendNotice}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
-
-      {/* Quick Demo Login Fillers */}
-      <div className="p-4 rounded-2xl border border-border bg-white/[0.03] space-y-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-amber">
-          <Sparkles className="size-3.5" />
-          <span>Quick Demo One-Click Fill (Password: Password123!)</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button
-              key={acc.role}
-              type="button"
-              onClick={() => fillDemoAccount(acc.email)}
-              className="px-2.5 py-1 rounded-lg text-xs font-medium border border-border bg-white/[0.04] text-foreground/85 hover:text-foreground hover:border-amber/50 hover:bg-white/[0.08] transition-colors cursor-pointer"
-            >
-              {acc.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <form onSubmit={handleLogin} className="space-y-5">
         {/* Email input */}

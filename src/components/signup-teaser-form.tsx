@@ -40,7 +40,7 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
   return (
     <div
       className={cn(
-        "glass-card p-6 sm:p-8 md:p-10 max-w-lg mx-auto shadow-2xl",
+        "bg-white border border-[#DCEAD2] rounded-3xl p-6 sm:p-8 md:p-10 max-w-lg mx-auto shadow-[0_14px_40px_-14px_rgba(23,61,50,0.10)]",
         className
       )}
     >
@@ -67,7 +67,7 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
             placeholder="John Doe"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="h-11 bg-white/[0.06] border-border text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/40 rounded-xl px-4 text-sm"
+            className="h-11 bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
           />
         </div>
 
@@ -83,7 +83,7 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
             placeholder="john@university.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-11 bg-white/[0.06] border-border text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/40 rounded-xl px-4 text-sm"
+            className="h-11 bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
           />
         </div>
 
@@ -98,48 +98,19 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
             placeholder="+1 (555) 000-0000"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-11 bg-white/[0.06] border-border text-foreground placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/40 rounded-xl px-4 text-sm"
+            className="h-11 bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
           />
-        </div>
-
-        {/* Role Select Field */}
-        <div className="space-y-2">
-          <Label htmlFor="role" className="text-foreground text-sm font-medium">
-            Role
-          </Label>
-          <Select value={role} onValueChange={setRole}>
-            <SelectTrigger
-              id="role"
-              className="w-full h-11 bg-white/[0.06] border-border text-foreground focus:border-ring focus:ring-ring/40 rounded-xl px-4 text-sm data-[placeholder]:text-muted-foreground/70"
-            >
-              <SelectValue placeholder="Select your role" />
-            </SelectTrigger>
-            <SelectContent className="bg-navy-950/95 backdrop-blur-xl border border-border text-foreground rounded-xl p-1 shadow-2xl">
-              <SelectItem
-                value="student"
-                className="cursor-pointer text-foreground/90 focus:bg-primary focus:text-primary-foreground rounded-lg py-2 px-3 text-sm"
-              >
-                Student & Learner
-              </SelectItem>
-              <SelectItem
-                value="job_seeker"
-                className="cursor-pointer text-foreground/90 focus:bg-primary focus:text-primary-foreground rounded-lg py-2 px-3 text-sm"
-              >
-                Job Seeker & Professional
-              </SelectItem>
-            </SelectContent>
-          </Select>
         </div>
 
         {/* Submit / Register PillButton */}
         <div className="pt-2">
           <PillButton
-            asChild
+            type="submit"
             variant="primary"
             size="lg"
             className="w-full text-center justify-center font-bold text-base shadow-lg shadow-primary/20 cursor-pointer"
           >
-            <Link href="/register">Register Now</Link>
+            Register Now
           </PillButton>
         </div>
 

@@ -11,6 +11,7 @@ const userNavItems: NavItem[] = [
   { label: 'Explore Opportunities', href: '/opportunities', icon: 'Search' },
   { label: 'Recommended for Me', href: '/student/recommended', icon: 'Sparkles' },
   { label: 'Skill Gap Analysis', href: '/student/skill-gap', icon: 'Target' },
+  { label: 'Interview Prep', href: '/student/interview-prep', icon: 'MessageSquare' },
   { label: 'Saved Opportunities', href: '/student/saved', icon: 'BookMarked' },
   { label: 'Application Tracker', href: '/student/applications', icon: 'Send' },
   { label: 'My Profile', href: '/student/profile', icon: 'User' },

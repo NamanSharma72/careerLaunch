@@ -6,24 +6,37 @@ import {
   Send,
   Clock,
   CheckCircle2,
-  XCircle,
   AlertCircle,
   Calendar,
   Building2,
   ExternalLink,
   MapPin,
-  RefreshCw,
   LayoutGrid,
   List,
   Download,
   AlertTriangle,
   ChevronRight,
-  ShieldCheck,
   RotateCcw,
-  Info,
+  Plus,
+  Search,
+  MessageSquare,
+  Target,
+  Sparkles,
+  Trophy,
+  X,
+  Save,
 } from "lucide-react";
 import { PillButton } from "@/components/ui/pill-button";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 export type ApplicationLifecycleStatus =
@@ -62,6 +75,8 @@ export interface HydratedApplication {
   appliedAt: string;
   updatedAt?: string;
   coverNote?: string | null;
+  followUpDate?: string | null;
+  isExternal?: boolean;
   resumeId?: string | null;
   history?: ApplicationHistoryEvent[];
   opportunity?: ApplicationOpportunitySnapshot | null;
@@ -85,77 +100,98 @@ function getStatusBadgeConfig(status: ApplicationLifecycleStatus) {
     case "SUBMITTED":
       return {
         label: "Submitted",
-        className: "bg-sky-500/15 border-sky-500/30 text-sky-400",
+        className: "bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32]",
       };
     case "UNDER_REVIEW":
       return {
         label: "In Review",
-        className: "bg-amber-500/15 border-amber-500/30 text-amber-400",
+        className: "bg-[#EAF3E2]/70 border-[#C8DDB8] text-[#173D32]",
       };
     case "INTERVIEWING":
       return {
         label: "Interviewing",
-        className: "bg-purple-500/15 border-purple-500/30 text-purple-400",
+        className: "bg-[#EAF3E2] border-[#A3D977] text-[#173D32]",
       };
     case "OFFERED":
       return {
         label: "Offered",
-        className: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400",
+        className: "bg-[#173D32] border-[#173D32] text-[#A3D977]",
       };
     case "WITHDRAWN":
       return {
         label: "Withdrawn",
-        className: "bg-zinc-500/15 border-zinc-500/30 text-zinc-400",
+        className: "bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32]/60",
       };
     case "REJECTED":
       return {
-        label: "Archived",
-        className: "bg-rose-500/15 border-rose-500/30 text-rose-400",
+        label: "Closed",
+        className: "bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32]/60",
       };
     default:
       return {
         label: status,
-        className: "bg-white/[0.06] border-white/[0.1] text-foreground",
+        className: "bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32]",
       };
   }
 }
 
-const LIFECYCLE_STEPS: { key: ApplicationLifecycleStatus; label: string; desc: string }[] = [
-  { key: "SUBMITTED", label: "Submitted", desc: "Application logged" },
-  { key: "UNDER_REVIEW", label: "Under Review", desc: "Profile screening" },
-  { key: "INTERVIEWING", label: "Interviewing", desc: "Rounds active" },
-  { key: "OFFERED", label: "Offered", desc: "Offer extended" },
-];
-
-const BOARD_COLUMNS = [
+const BOARD_COLUMNS: { id: string; label: string }[] = [
   { id: "SUBMITTED", label: "Submitted" },
   { id: "UNDER_REVIEW", label: "In Review" },
   { id: "INTERVIEWING", label: "Interviewing" },
   { id: "OFFERED", label: "Offered" },
-  { id: "ARCHIVED", label: "Archived / Withdrawn" },
+  { id: "ARCHIVED", label: "Closed / Withdrawn" },
+];
+
+const STAGE_OPTIONS: { value: ApplicationLifecycleStatus; label: string }[] = [
+  { value: "SUBMITTED", label: "Submitted" },
+  { value: "UNDER_REVIEW", label: "In Review" },
+  { value: "INTERVIEWING", label: "Interviewing" },
+  { value: "OFFERED", label: "Offered" },
+  { value: "REJECTED", label: "Closed / Rejected" },
 ];
 
 export default function StudentApplicationsPage() {
   const [applications, setApplications] = React.useState<HydratedApplication[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [viewMode, setViewMode] = React.useState<"board" | "table">("board");
-  const [selectedApp, setSelectedApp] = React.useState<HydratedApplication | null>(null);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
 
-  // Withdrawal modal state
+  const [selectedApp, setSelectedApp] = React.useState<HydratedApplication | null>(null);
+  const [detailNote, setDetailNote] = React.useState("");
+  const [detailFollowUp, setDetailFollowUp] = React.useState("");
+  const [savingDetails, setSavingDetails] = React.useState(false);
+  const [updatingStatus, setUpdatingStatus] = React.useState(false);
+  const [feedback, setFeedback] = React.useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  // Log external application modal state
+  const [showLogModal, setShowLogModal] = React.useState(false);
+  const [extTitle, setExtTitle] = React.useState("");
+  const [extCompany, setExtCompany] = React.useState("");
+  const [extLocation, setExtLocation] = React.useState("");
+  const [extUrl, setExtUrl] = React.useState("");
+  const [extStatus, setExtStatus] = React.useState<ApplicationLifecycleStatus>("SUBMITTED");
+  const [extFollowUp, setExtFollowUp] = React.useState("");
+  const [extNote, setExtNote] = React.useState("");
+  const [loggingExternal, setLoggingExternal] = React.useState(false);
+
+  // Withdraw modal state
   const [withdrawModalApp, setWithdrawModalApp] = React.useState<HydratedApplication | null>(null);
   const [withdrawReason, setWithdrawReason] = React.useState("");
   const [withdrawLoading, setWithdrawLoading] = React.useState(false);
   const [withdrawError, setWithdrawError] = React.useState<string | null>(null);
 
   const fetchApplications = React.useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/student/applications");
+      const res = await fetch("/api/student/applications", { cache: "no-store" });
       const data = await res.json();
-      if (res.ok && data.success) {
+      if (data.success) {
         setApplications(data.applications || []);
       }
     } catch {
-      // ignore
+      setFeedback({ text: "Failed to load applications.", type: "error" });
     } finally {
       setLoading(false);
     }
@@ -165,7 +201,16 @@ export default function StudentApplicationsPage() {
     fetchApplications();
   }, [fetchApplications]);
 
+  React.useEffect(() => {
+    if (selectedApp) {
+      setDetailNote(selectedApp.coverNote || "");
+      setDetailFollowUp(selectedApp.followUpDate || "");
+    }
+  }, [selectedApp]);
+
   const updateStatus = async (appId: string, newStatus: string) => {
+    setUpdatingStatus(true);
+    setFeedback(null);
     try {
       const res = await fetch("/api/student/applications", {
         method: "PATCH",
@@ -181,9 +226,89 @@ export default function StudentApplicationsPage() {
         if (selectedApp && selectedApp.id === appId) {
           setSelectedApp((prev) => (prev ? { ...prev, ...updated } : null));
         }
+        setFeedback({ text: "Application stage updated.", type: "success" });
+      } else {
+        setFeedback({ text: data.error || "Could not update application stage.", type: "error" });
       }
     } catch {
-      // ignore
+      setFeedback({ text: "Network error while updating stage.", type: "error" });
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  const handleSaveDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedApp) return;
+    setSavingDetails(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/student/applications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: selectedApp.id,
+          coverNote: detailNote.trim() || null,
+          followUpDate: detailFollowUp.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const updated = data.application;
+        setApplications((prev) =>
+          prev.map((a) => (a.id === selectedApp.id ? { ...a, ...updated } : a))
+        );
+        setSelectedApp((prev) => (prev ? { ...prev, ...updated } : null));
+        setFeedback({ text: "Notes & follow-up saved.", type: "success" });
+      } else {
+        setFeedback({ text: data.error || "Could not save details.", type: "error" });
+      }
+    } catch {
+      setFeedback({ text: "Network error while saving notes.", type: "error" });
+    } finally {
+      setSavingDetails(false);
+    }
+  };
+
+  const handleLogExternal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!extTitle.trim() || !extCompany.trim()) return;
+    setLoggingExternal(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/student/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          external: true,
+          title: extTitle.trim(),
+          employer: extCompany.trim(),
+          location: extLocation.trim() || undefined,
+          applicationUrl: extUrl.trim() || undefined,
+          status: extStatus,
+          followUpDate: extFollowUp.trim() || null,
+          coverNote: extNote.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.application) {
+        setApplications((prev) => [data.application, ...prev]);
+        setShowLogModal(false);
+        setExtTitle("");
+        setExtCompany("");
+        setExtLocation("");
+        setExtUrl("");
+        setExtStatus("SUBMITTED");
+        setExtFollowUp("");
+        setExtNote("");
+        setFeedback({ text: "Application logged to your tracker.", type: "success" });
+      } else {
+        setFeedback({ text: data.error || "Failed to log application.", type: "error" });
+      }
+    } catch {
+      setFeedback({ text: "Network error while logging application.", type: "error" });
+    } finally {
+      setLoggingExternal(false);
     }
   };
 
@@ -217,6 +342,7 @@ export default function StudentApplicationsPage() {
 
       setWithdrawModalApp(null);
       setWithdrawReason("");
+      setFeedback({ text: "Application withdrawn.", type: "success" });
     } catch (err: any) {
       setWithdrawError(err.message || "An unexpected error occurred.");
     } finally {
@@ -227,17 +353,19 @@ export default function StudentApplicationsPage() {
   const exportCsv = () => {
     const headers = [
       "Title",
-      "Organization",
+      "Company",
       "Status",
       "Applied Date",
+      "Follow-Up Date",
       "Notes",
-      "Source URL",
+      "URL",
     ];
     const rows = applications.map((a) => [
-      `"${a.opportunity?.title || "N/A"}"`,
-      `"${a.opportunity?.employer || a.opportunity?.org || "N/A"}"`,
+      `"${(a.opportunity?.title || "N/A").replace(/"/g, '""')}"`,
+      `"${(a.opportunity?.employer || a.opportunity?.org || "N/A").replace(/"/g, '""')}"`,
       `"${normalizeStatus(a.status as string)}"`,
       `"${new Date(a.appliedAt).toLocaleDateString()}"`,
+      `"${a.followUpDate || ""}"`,
       `"${(a.coverNote || "").replace(/"/g, '""')}"`,
       `"${a.opportunity?.applicationUrl || a.opportunity?.sourceUrl || ""}"`,
     ]);
@@ -257,19 +385,54 @@ export default function StudentApplicationsPage() {
     document.body.removeChild(link);
   };
 
+  const filteredApps = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return applications.filter((app) => {
+      const norm = normalizeStatus(app.status as string);
+      if (statusFilter !== "ALL") {
+        if (statusFilter === "ARCHIVED") {
+          if (norm !== "REJECTED" && norm !== "WITHDRAWN") return false;
+        } else if (norm !== statusFilter) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      const title = (app.opportunity?.title || "").toLowerCase();
+      const company = (app.opportunity?.employer || app.opportunity?.org || "").toLowerCase();
+      const note = (app.coverNote || "").toLowerCase();
+      return title.includes(q) || company.includes(q) || note.includes(q);
+    });
+  }, [applications, searchQuery, statusFilter]);
+
+  const stats = React.useMemo(() => {
+    let active = 0;
+    let interviewing = 0;
+    let offers = 0;
+    for (const app of applications) {
+      const norm = normalizeStatus(app.status as string);
+      if (norm !== "REJECTED" && norm !== "WITHDRAWN") active++;
+      if (norm === "INTERVIEWING") interviewing++;
+      if (norm === "OFFERED") offers++;
+    }
+    return { total: applications.length, active, interviewing, offers };
+  }, [applications]);
+
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-          <div className="size-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      <div className="space-y-6 pb-10">
+        <div className="flex items-center gap-2.5 text-sm text-[#173D32]/70">
+          <div className="size-4 border-2 border-[#4E8C2B] border-t-transparent rounded-full animate-spin" />
           <span>Loading your applications...</span>
         </div>
         <div className="animate-pulse space-y-6">
-          <div className="h-8 w-64 bg-slate-200/80 dark:bg-white/[0.08] rounded-xl" />
-          <div className="h-12 w-full bg-slate-100 dark:bg-white/[0.05] border border-border rounded-2xl" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-24 bg-white border border-[#DCEAD2] rounded-2xl" />
+            ))}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-64 bg-slate-100 dark:bg-white/[0.05] border border-border rounded-3xl" />
+              <div key={i} className="h-64 bg-white border border-[#DCEAD2] rounded-3xl" />
             ))}
           </div>
         </div>
@@ -278,70 +441,194 @@ export default function StudentApplicationsPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#DCEAD2]">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-400 text-xs font-semibold">
-            <Send className="size-3.5" />
-            <span>Student Application Lifecycle</span>
-          </div>
-          <h1 className="font-heading text-3xl font-extrabold text-foreground tracking-tight">
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#173D32] tracking-tight">
             Application Tracker
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Track and manage your submitted applications with real-time lifecycle status and audit history.
+          <p className="text-xs sm:text-sm text-[#173D32]/70">
+            Log CareerLaunch and external job applications, manage interview stages, and keep follow-up notes in one place.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* View mode toggle */}
-          <div className="flex items-center bg-white/[0.04] border border-white/[0.08] rounded-xl p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("board")}
-              className={cn(
-                "p-1.5 rounded-lg text-xs font-medium transition-colors",
-                viewMode === "board"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-              title="Kanban Board View"
-            >
-              <LayoutGrid className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={cn(
-                "p-1.5 rounded-lg text-xs font-medium transition-colors",
-                viewMode === "table"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-              title="Table View"
-            >
-              <List className="size-4" />
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <PillButton
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setShowLogModal(true)}
+            icon={<Plus className="size-3.5" />}
+            className="text-xs"
+          >
+            Log Application
+          </PillButton>
 
           <PillButton
+            type="button"
             variant="secondary"
             size="sm"
             onClick={exportCsv}
-            className="text-xs flex items-center gap-1.5"
+            disabled={applications.length === 0}
+            icon={<Download className="size-3.5" />}
+            className="text-xs"
           >
-            <Download className="size-3.5" />
-            <span>Export CSV</span>
+            Export CSV
           </PillButton>
         </div>
       </div>
 
-      {/* Board View */}
-      {viewMode === "board" && (
+      {feedback && (
+        <div
+          className={cn(
+            "p-3.5 rounded-xl border text-xs flex items-center justify-between gap-2",
+            feedback.type === "success"
+              ? "border-[#A3D977] bg-[#EAF3E2] text-[#173D32]"
+              : "border-[#C8DDB8] bg-[#FAFAF5] text-[#173D32]"
+          )}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="size-4 text-[#4E8C2B] shrink-0" />
+            ) : (
+              <AlertCircle className="size-4 text-[#173D32] shrink-0" />
+            )}
+            <span className="font-medium">{feedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="text-[#173D32]/60 hover:text-[#173D32] cursor-pointer"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Pipeline Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Total Tracked", value: stats.total, icon: Send },
+          { label: "Active Pipeline", value: stats.active, icon: Clock },
+          { label: "Interviewing", value: stats.interviewing, icon: Sparkles },
+          { label: "Offers Received", value: stats.offers, icon: Trophy },
+        ].map((tile) => {
+          const Icon = tile.icon;
+          return (
+            <div
+              key={tile.label}
+              className="p-4 sm:p-5 rounded-2xl bg-white border border-[#DCEAD2] shadow-xs flex items-center justify-between gap-3"
+            >
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
+                  {tile.label}
+                </div>
+                <div className="font-heading text-2xl font-bold text-[#173D32] mt-1">
+                  {tile.value}
+                </div>
+              </div>
+              <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center shrink-0">
+                <Icon className="size-4" />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Filter & View Controls */}
+      <div className="p-3.5 rounded-2xl bg-white border border-[#DCEAD2] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#173D32]/45" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search company, role, or notes..."
+              className="pl-9 h-9 bg-[#FAFAF5] border-[#DCEAD2] text-xs"
+            />
+          </div>
+
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-full sm:w-44 h-9 rounded-full border-[#DCEAD2] bg-[#FAFAF5] text-xs font-semibold text-[#173D32]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" sideOffset={6} className="rounded-2xl border-[#DCEAD2] bg-white shadow-lg">
+              <SelectItem value="ALL">All Stages</SelectItem>
+              <SelectItem value="SUBMITTED">Submitted</SelectItem>
+              <SelectItem value="UNDER_REVIEW">In Review</SelectItem>
+              <SelectItem value="INTERVIEWING">Interviewing</SelectItem>
+              <SelectItem value="OFFERED">Offered</SelectItem>
+              <SelectItem value="ARCHIVED">Closed / Withdrawn</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* View Toggle */}
+        <div className="flex items-center gap-1 self-end sm:self-auto bg-[#FAFAF5] border border-[#DCEAD2] rounded-full p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode("board")}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+              viewMode === "board"
+                ? "bg-[#173D32] text-white"
+                : "text-[#173D32]/70 hover:text-[#173D32]"
+            )}
+          >
+            <LayoutGrid className="size-3.5" />
+            <span>Board</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("table")}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+              viewMode === "table"
+                ? "bg-[#173D32] text-white"
+                : "text-[#173D32]/70 hover:text-[#173D32]"
+            )}
+          >
+            <List className="size-3.5" />
+            <span>List</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Empty State when 0 applications exist */}
+      {applications.length === 0 ? (
+        <div className="p-10 rounded-3xl bg-white border border-[#DCEAD2] text-center space-y-3 shadow-xs">
+          <div className="size-12 rounded-2xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center mx-auto">
+            <Send className="size-5" />
+          </div>
+          <h3 className="font-heading text-base font-bold text-[#173D32]">
+            No applications tracked yet
+          </h3>
+          <p className="text-xs text-[#173D32]/65 max-w-md mx-auto">
+            Apply to roles on CareerLaunch or click <strong>Log Application</strong> to track jobs you applied to on LinkedIn, company career pages, or referrals.
+          </p>
+          <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+            <PillButton
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setShowLogModal(true)}
+              icon={<Plus className="size-3.5" />}
+            >
+              Log Application
+            </PillButton>
+            <Link href="/opportunities">
+              <PillButton variant="secondary" size="sm">
+                Explore Opportunities
+              </PillButton>
+            </Link>
+          </div>
+        </div>
+      ) : viewMode === "board" ? (
+        /* Board View */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
           {BOARD_COLUMNS.map((col) => {
-            const colApps = applications.filter((a) => {
+            const colApps = filteredApps.filter((a) => {
               const norm = normalizeStatus(a.status as string);
               if (col.id === "ARCHIVED") {
                 return norm === "REJECTED" || norm === "WITHDRAWN";
@@ -352,32 +639,30 @@ export default function StudentApplicationsPage() {
             return (
               <div
                 key={col.id}
-                className="p-4 rounded-3xl bg-navy-950/60 border border-white/[0.06] space-y-3 min-h-[420px]"
+                className="p-3.5 rounded-3xl bg-white border border-[#DCEAD2] shadow-xs flex flex-col gap-3 h-[380px]"
               >
-                <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
-                  <span className="font-heading text-xs font-bold text-foreground">
+                <div className="flex items-center justify-between pb-2.5 border-b border-[#DCEAD2] shrink-0">
+                  <span className="font-heading text-xs font-bold text-[#173D32]">
                     {col.label}
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] text-muted-foreground font-semibold">
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] font-bold">
                     {colApps.length}
                   </span>
                 </div>
 
-                <div className="space-y-3">
+                <div className="flex-1 overflow-y-auto space-y-2.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   {colApps.map((app) => {
                     const statusNorm = normalizeStatus(app.status as string);
                     const badge = getStatusBadgeConfig(statusNorm);
                     const employer =
-                      app.opportunity?.employer || app.opportunity?.org || "Authoritative Source";
-                    const isWithdrawn = statusNorm === "WITHDRAWN";
+                      app.opportunity?.employer || app.opportunity?.org || "Company";
 
                     return (
                       <div
                         key={app.id}
                         onClick={() => setSelectedApp(app)}
-                        className="p-4 rounded-2xl glass-card border border-white/[0.08] hover:border-sky-500/40 cursor-pointer space-y-3 transition-all duration-200 bg-white/[0.02] hover:bg-white/[0.04]"
+                        className="p-3.5 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] hover:border-[#A3D977] hover:bg-[#EAF3E2]/35 cursor-pointer space-y-2.5 transition-all"
                       >
-                        {/* Status Badge & Opportunity Header */}
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className={cn(
@@ -387,33 +672,43 @@ export default function StudentApplicationsPage() {
                           >
                             {badge.label}
                           </span>
-                          {app.isExpiredOrClosed && (
-                            <span className="text-[10px] text-destructive flex items-center gap-1 font-semibold">
+                          {app.isExternal ? (
+                            <span className="text-[10px] font-semibold text-[#173D32]/55">
+                              External
+                            </span>
+                          ) : app.isExpiredOrClosed ? (
+                            <span className="text-[10px] text-[#173D32]/70 flex items-center gap-1 font-semibold">
                               <AlertTriangle className="size-3" /> Closed
                             </span>
-                          )}
+                          ) : null}
                         </div>
 
                         <div className="space-y-1">
-                          <h4 className="font-heading text-xs font-bold text-foreground line-clamp-2">
-                            {app.opportunity?.title || "Tracked Opportunity"}
+                          <h4 className="font-heading text-xs font-bold text-[#173D32] line-clamp-2">
+                            {app.opportunity?.title || "Tracked Role"}
                           </h4>
-                          <div className="text-[11px] text-muted-foreground flex items-center gap-1">
-                            <Building2 className="size-3 text-sky-400 shrink-0" />
+                          <div className="text-[11px] text-[#173D32]/70 flex items-center gap-1">
+                            <Building2 className="size-3 text-[#4E8C2B] shrink-0" />
                             <span className="truncate">{employer}</span>
                           </div>
                         </div>
 
-                        {/* Applied date & details footer */}
-                        <div className="pt-2 flex items-center justify-between text-[10px] text-muted-foreground border-t border-white/[0.06]">
+                        {app.followUpDate && (
+                          <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4E8C2B] bg-white border border-[#DCEAD2] px-2 py-0.5 rounded-full">
+                            <Calendar className="size-2.5" />
+                            Follow up: {app.followUpDate}
+                          </div>
+                        )}
+
+                        <div className="pt-2 flex items-center justify-between text-[10px] text-[#173D32]/60 border-t border-[#DCEAD2]">
                           <span>
                             {new Date(app.appliedAt).toLocaleDateString(undefined, {
                               month: "short",
                               day: "numeric",
                             })}
                           </span>
-                          <span className="text-sky-400 hover:underline flex items-center gap-0.5 font-medium">
-                            Details <ChevronRight className="size-3" />
+                          <span className="text-[#4E8C2B] font-semibold flex items-center gap-0.5">
+                            Manage <ChevronRight className="size-3" />
                           </span>
                         </div>
                       </div>
@@ -421,7 +716,7 @@ export default function StudentApplicationsPage() {
                   })}
 
                   {colApps.length === 0 && (
-                    <div className="py-12 text-center text-xs text-muted-foreground/60 italic">
+                    <div className="py-10 text-center text-xs text-[#173D32]/45">
                       No applications
                     </div>
                   )}
@@ -430,76 +725,55 @@ export default function StudentApplicationsPage() {
             );
           })}
         </div>
-      )}
-
-      {/* Table View */}
-      {viewMode === "table" && (
-        <div className="rounded-3xl glass-card border border-white/[0.08] overflow-hidden">
-          <table className="w-full text-left text-xs text-muted-foreground">
-            <thead className="bg-white/[0.03] text-foreground uppercase text-[10px] tracking-wider border-b border-white/[0.08]">
+      ) : (
+        /* Table View */
+        <div className="rounded-3xl bg-white border border-[#DCEAD2] shadow-xs overflow-x-auto">
+          <table className="w-full text-left text-xs text-[#173D32]/75">
+            <thead className="bg-[#FAFAF5] text-[#173D32] uppercase text-[10px] tracking-wider border-b border-[#DCEAD2]">
               <tr>
-                <th className="p-4">Opportunity</th>
-                <th className="p-4">Organization</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Applied Date</th>
-                <th className="p-4">Source Listing</th>
-                <th className="p-4 text-right">Actions</th>
+                <th className="py-3.5 px-4 font-bold">Role &amp; Company</th>
+                <th className="py-3.5 px-4 font-bold">Stage</th>
+                <th className="py-3.5 px-4 font-bold">Applied</th>
+                <th className="py-3.5 px-4 font-bold">Follow-Up</th>
+                <th className="py-3.5 px-4 font-bold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
-              {applications.map((app) => {
-                const normStatus = normalizeStatus(app.status as string);
-                const badge = getStatusBadgeConfig(normStatus);
+            <tbody className="divide-y divide-[#DCEAD2]/70">
+              {filteredApps.map((app) => {
+                const statusNorm = normalizeStatus(app.status as string);
+                const badge = getStatusBadgeConfig(statusNorm);
                 const employer =
-                  app.opportunity?.employer || app.opportunity?.org || "Authoritative Source";
-                const sourceUrl =
-                  app.opportunity?.applicationUrl || app.opportunity?.sourceUrl || "#";
-
+                  app.opportunity?.employer || app.opportunity?.org || "Company";
                 return (
-                  <tr key={app.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="p-4 font-semibold text-foreground">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedApp(app)}
-                        className="hover:text-sky-400 text-left line-clamp-1"
-                      >
-                        {app.opportunity?.title || "Tracked Opportunity"}
-                      </button>
-                      {app.isExpiredOrClosed && (
-                        <span className="text-[10px] text-destructive ml-2">● Closed</span>
-                      )}
+                  <tr
+                    key={app.id}
+                    onClick={() => setSelectedApp(app)}
+                    className="hover:bg-[#FAFAF5] cursor-pointer transition-colors"
+                  >
+                    <td className="py-3.5 px-4">
+                      <div className="font-bold text-[#173D32]">
+                        {app.opportunity?.title || "Tracked Role"}
+                      </div>
+                      <div className="text-[11px] text-[#173D32]/65">{employer}</div>
                     </td>
-                    <td className="p-4">{employer}</td>
-                    <td className="p-4">
+                    <td className="py-3.5 px-4">
                       <span
                         className={cn(
-                          "inline-block px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase",
+                          "text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border",
                           badge.className
                         )}
                       >
                         {badge.label}
                       </span>
                     </td>
-                    <td className="p-4">{new Date(app.appliedAt).toLocaleDateString()}</td>
-                    <td className="p-4">
-                      <a
-                        href={sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sky-400 hover:underline inline-flex items-center gap-1"
-                      >
-                        <span>Open Listing</span>
-                        <ExternalLink className="size-3" />
-                      </a>
+                    <td className="py-3.5 px-4">
+                      {new Date(app.appliedAt).toLocaleDateString()}
                     </td>
-                    <td className="p-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedApp(app)}
-                        className="text-xs text-sky-400 font-semibold hover:underline"
-                      >
-                        View Timeline
-                      </button>
+                    <td className="py-3.5 px-4">
+                      {app.followUpDate || "—"}
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <span className="text-[#4E8C2B] font-semibold">Manage →</span>
                     </td>
                   </tr>
                 );
@@ -509,357 +783,389 @@ export default function StudentApplicationsPage() {
         </div>
       )}
 
-      {/* Application Detail Drawer / Modal */}
-      {selectedApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-navy-950 rounded-3xl border border-sky-500/20 max-w-xl w-full p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-start justify-between border-b border-white/[0.08] pb-4">
-              <div className="space-y-1">
-                <span className="text-[10px] uppercase font-bold text-teal-400">
-                  CareerLaunch Verified Application
-                </span>
-                <h3 className="font-heading text-lg font-bold text-foreground">
-                  {selectedApp.opportunity?.title || "Tracked Opportunity"}
+      {/* LOG EXTERNAL APPLICATION MODAL */}
+      {showLogModal && (
+        <div
+          className="fixed inset-0 z-50 bg-[#173D32]/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowLogModal(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-white border border-[#DCEAD2] rounded-3xl shadow-2xl p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#DCEAD2] pb-3">
+              <div>
+                <h3 className="font-heading text-lg font-bold text-[#173D32]">
+                  Log Job Application
                 </h3>
-                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Building2 className="size-3 text-sky-400" />
-                  <span>
-                    {selectedApp.opportunity?.employer ||
-                      selectedApp.opportunity?.org ||
-                      "Authoritative Source"}
-                  </span>
-                  {selectedApp.opportunity?.location && (
-                    <>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="size-3" />
-                        {selectedApp.opportunity.location}
-                      </span>
-                    </>
-                  )}
+                <p className="text-xs text-[#173D32]/65">
+                  Track applications submitted outside CareerLaunch (LinkedIn, referrals, company sites).
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedApp(null)}
-                className="text-muted-foreground hover:text-foreground p-1 text-lg"
+                onClick={() => setShowLogModal(false)}
+                className="size-8 rounded-full flex items-center justify-center text-[#173D32]/60 hover:bg-[#FAFAF5] cursor-pointer"
               >
-                &times;
+                <X className="size-4" />
               </button>
             </div>
 
-            {/* Expired / Closed Notice */}
-            {selectedApp.isExpiredOrClosed && (
-              <div className="p-3 rounded-2xl bg-destructive/15 border border-destructive/30 text-xs text-destructive space-y-1">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <AlertCircle className="size-4 shrink-0" />
-                  <span>Notice: Authoritative Listing Closed</span>
+            <form onSubmit={handleLogExternal} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#173D32]">Role Title *</Label>
+                  <Input
+                    required
+                    value={extTitle}
+                    onChange={(e) => setExtTitle(e.target.value)}
+                    placeholder="e.g. Software Engineer Intern"
+                    className="bg-[#FAFAF5] border-[#DCEAD2]"
+                  />
                 </div>
-                <p className="text-[11px]">
-                  This listing is no longer accepting new submissions on the employer portal. Your
-                  submitted record remains intact.
-                </p>
-              </div>
-            )}
-
-            {/* Application Status Stepper */}
-            <div className="space-y-3 bg-white/[0.02] p-4 rounded-2xl border border-white/[0.06]">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
-                  Lifecycle Progression
-                </h4>
-                {(() => {
-                  const norm = normalizeStatus(selectedApp.status as string);
-                  const badge = getStatusBadgeConfig(norm);
-                  return (
-                    <span
-                      className={cn(
-                        "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border",
-                        badge.className
-                      )}
-                    >
-                      {badge.label}
-                    </span>
-                  );
-                })()}
-              </div>
-
-              {(() => {
-                const norm = normalizeStatus(selectedApp.status as string);
-                const isWithdrawn = norm === "WITHDRAWN";
-                const isRejected = norm === "REJECTED";
-
-                if (isWithdrawn) {
-                  return (
-                    <div className="p-3 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-xs text-zinc-300 space-y-1">
-                      <div className="flex items-center gap-1.5 font-semibold text-zinc-200">
-                        <XCircle className="size-4 text-zinc-400" />
-                        <span>Application Voluntarily Withdrawn</span>
-                      </div>
-                      <p className="text-[11px] text-zinc-400">
-                        This application was withdrawn by you. In accordance with CareerLaunch data
-                        preservation standards, your submission data and timeline remain permanently
-                        preserved.
-                      </p>
-                    </div>
-                  );
-                }
-
-                if (isRejected) {
-                  return (
-                    <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 space-y-1">
-                      <div className="flex items-center gap-1.5 font-semibold text-rose-200">
-                        <AlertCircle className="size-4 text-rose-400" />
-                        <span>Application Archived / Not Selected</span>
-                      </div>
-                      <p className="text-[11px] text-rose-400">
-                        This application process has concluded for this cohort.
-                      </p>
-                    </div>
-                  );
-                }
-
-                // Active Stepper: SUBMITTED -> UNDER_REVIEW -> INTERVIEWING -> OFFERED
-                const stepOrder: ApplicationLifecycleStatus[] = [
-                  "SUBMITTED",
-                  "UNDER_REVIEW",
-                  "INTERVIEWING",
-                  "OFFERED",
-                ];
-                const currentIndex = stepOrder.indexOf(norm);
-
-                return (
-                  <div className="grid grid-cols-4 gap-2 pt-2">
-                    {LIFECYCLE_STEPS.map((step, idx) => {
-                      const isCompleted = currentIndex > idx;
-                      const isCurrent = currentIndex === idx;
-
-                      return (
-                        <div key={step.key} className="space-y-1.5 text-center">
-                          <div className="flex items-center justify-center">
-                            <div
-                              className={cn(
-                                "size-7 rounded-full flex items-center justify-center text-xs font-bold transition-all",
-                                isCompleted
-                                  ? "bg-emerald-500 text-white"
-                                  : isCurrent
-                                  ? "bg-sky-500 text-white ring-4 ring-sky-500/20 shadow-lg shadow-sky-500/30"
-                                  : "bg-white/[0.06] text-muted-foreground border border-white/[0.1]"
-                              )}
-                            >
-                              {isCompleted ? (
-                                <CheckCircle2 className="size-4" />
-                              ) : (
-                                <span>{idx + 1}</span>
-                              )}
-                            </div>
-                          </div>
-                          <p
-                            className={cn(
-                              "text-[11px] font-semibold",
-                              isCurrent
-                                ? "text-sky-400"
-                                : isCompleted
-                                ? "text-emerald-400"
-                                : "text-muted-foreground"
-                            )}
-                          >
-                            {step.label}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Application Details Summary */}
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between border-b border-white/[0.06] pb-2">
-                <span className="text-muted-foreground">Applied Date:</span>
-                <span className="font-semibold text-foreground">
-                  {new Date(selectedApp.appliedAt).toLocaleString()}
-                </span>
-              </div>
-
-              {selectedApp.coverNote && (
-                <div className="space-y-1 pt-1">
-                  <span className="text-muted-foreground block">Application Cover Note:</span>
-                  <p className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-foreground whitespace-pre-wrap">
-                    {selectedApp.coverNote}
-                  </p>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#173D32]">Company *</Label>
+                  <Input
+                    required
+                    value={extCompany}
+                    onChange={(e) => setExtCompany(e.target.value)}
+                    placeholder="e.g. Google, Stripe"
+                    className="bg-[#FAFAF5] border-[#DCEAD2]"
+                  />
                 </div>
-              )}
-            </div>
-
-            {/* Audit History Timeline */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-2">
-                <Clock className="size-4 text-sky-400" />
-                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
-                  Audit Log & History
-                </h4>
               </div>
 
-              <div className="relative pl-5 border-l border-white/[0.12] space-y-4">
-                {(selectedApp.history && selectedApp.history.length > 0
-                  ? selectedApp.history
-                  : [
-                      {
-                        status: selectedApp.status,
-                        timestamp: selectedApp.appliedAt,
-                        note: "Application submitted.",
-                      },
-                    ]
-                ).map((evt, idx) => (
-                  <div key={idx} className="relative space-y-0.5">
-                    <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-sky-400 ring-4 ring-navy-950" />
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-foreground">
-                        {getStatusBadgeConfig(normalizeStatus(evt.status as string)).label}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {new Date(evt.timestamp).toLocaleString()}
-                      </span>
-                    </div>
-                    {evt.note && (
-                      <p className="text-[11px] text-muted-foreground">{evt.note}</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Action Bar */}
-            <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/[0.08]">
-              <a
-                href={
-                  selectedApp.opportunity?.applicationUrl ||
-                  selectedApp.opportunity?.sourceUrl ||
-                  "#"
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-sky-400 hover:underline inline-flex items-center gap-1 font-semibold"
-              >
-                <span>View Authoritative Listing</span>
-                <ExternalLink className="size-3.5" />
-              </a>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                {/* Withdraw Application Trigger (Active applications only) */}
-                {normalizeStatus(selectedApp.status as string) !== "WITHDRAWN" &&
-                  normalizeStatus(selectedApp.status as string) !== "REJECTED" && (
-                    <PillButton
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => setWithdrawModalApp(selectedApp)}
-                      className="text-xs flex items-center gap-1"
-                    >
-                      <RotateCcw className="size-3.5" />
-                      <span>Withdraw Application</span>
-                    </PillButton>
-                  )}
-
-                <PillButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setSelectedApp(null)}
-                >
-                  Close
-                </PillButton>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Withdrawal Confirmation Modal (Invariant: Non-destructive status transition) */}
-      {withdrawModalApp && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-navy-950/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-navy-950 rounded-3xl border border-destructive/30 max-w-md w-full p-6 shadow-2xl space-y-5">
-            <div className="flex items-start justify-between border-b border-white/[0.08] pb-3">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-destructive/15 text-destructive text-[11px] font-semibold">
-                  <AlertTriangle className="size-3" />
-                  <span>Confirm Withdrawal</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#173D32]">Location</Label>
+                  <Input
+                    value={extLocation}
+                    onChange={(e) => setExtLocation(e.target.value)}
+                    placeholder="e.g. Bengaluru / Remote"
+                    className="bg-[#FAFAF5] border-[#DCEAD2]"
+                  />
                 </div>
-                <h3 className="font-heading text-base font-bold text-foreground">
-                  Withdraw Application?
-                </h3>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#173D32]">Current Stage</Label>
+                  <Select
+                    value={extStatus}
+                    onValueChange={(v) => setExtStatus(v as ApplicationLifecycleStatus)}
+                  >
+                    <SelectTrigger className="h-10 rounded-full border-[#DCEAD2] bg-[#FAFAF5] text-xs font-semibold text-[#173D32]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper" sideOffset={6} className="rounded-2xl border-[#DCEAD2] bg-white shadow-lg">
+                      {STAGE_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setWithdrawModalApp(null)}
-                className="text-muted-foreground hover:text-foreground text-lg p-1"
-              >
-                &times;
-              </button>
-            </div>
 
-            <p className="text-xs text-muted-foreground">
-              Are you sure you want to withdraw your application for{" "}
-              <strong className="text-foreground">
-                {withdrawModalApp.opportunity?.title || "this opportunity"}
-              </strong>
-              ?
-            </p>
-
-            {/* Non-destructive guarantee notice */}
-            <div className="p-3 rounded-2xl bg-teal-500/10 border border-teal-500/20 text-xs text-teal-300 flex items-start gap-2">
-              <ShieldCheck className="size-4 shrink-0 text-teal-400 mt-0.5" />
-              <p className="text-[11px] leading-relaxed">
-                <strong>Data Preservation Invariant:</strong> Your application record and notes will
-                never be deleted. Its status will transition to <em>WITHDRAWN</em> with an audit note
-                permanently recorded in your timeline.
-              </p>
-            </div>
-
-            {withdrawError && (
-              <div className="p-3 rounded-xl bg-destructive/15 border border-destructive/25 text-xs text-destructive">
-                {withdrawError}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#173D32]">Job Posting URL</Label>
+                  <Input
+                    value={extUrl}
+                    onChange={(e) => setExtUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="bg-[#FAFAF5] border-[#DCEAD2]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#173D32]">Follow-Up Date</Label>
+                  <Input
+                    type="date"
+                    value={extFollowUp}
+                    onChange={(e) => setExtFollowUp(e.target.value)}
+                    className="bg-[#FAFAF5] border-[#DCEAD2]"
+                  />
+                </div>
               </div>
-            )}
 
-            <form onSubmit={handleWithdraw} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">
-                  Reason for withdrawal (optional)
-                </label>
-                <textarea
-                  value={withdrawReason}
-                  onChange={(e) => setWithdrawReason(e.target.value)}
-                  placeholder="e.g. Accepted another offer, scheduling conflict, or changing focus..."
-                  rows={3}
-                  className="w-full rounded-xl bg-navy-900 border border-white/[0.1] p-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-sky-500"
+                <Label className="text-xs font-semibold text-[#173D32]">Notes / Referral Contact</Label>
+                <Textarea
+                  rows={2}
+                  value={extNote}
+                  onChange={(e) => setExtNote(e.target.value)}
+                  placeholder="e.g. Applied via referral, OA expected next week..."
+                  className="bg-[#FAFAF5] border-[#DCEAD2]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-2">
                 <PillButton
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={() => setWithdrawModalApp(null)}
-                  disabled={withdrawLoading}
+                  onClick={() => setShowLogModal(false)}
                 >
                   Cancel
                 </PillButton>
                 <PillButton
                   type="submit"
-                  variant="destructive"
+                  variant="primary"
+                  size="sm"
+                  disabled={loggingExternal}
+                  icon={<Plus className="size-3.5" />}
+                >
+                  {loggingExternal ? "Saving..." : "Log Application"}
+                </PillButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* APPLICATION DETAIL & MANAGEMENT MODAL */}
+      {selectedApp && (
+        <div
+          className="fixed inset-0 z-50 bg-[#173D32]/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setSelectedApp(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden bg-white border border-[#DCEAD2] rounded-3xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[#DCEAD2] px-6 pt-6 pb-4 shrink-0">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      "text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border",
+                      getStatusBadgeConfig(normalizeStatus(selectedApp.status as string)).className
+                    )}
+                  >
+                    {getStatusBadgeConfig(normalizeStatus(selectedApp.status as string)).label}
+                  </span>
+                  {selectedApp.isExternal && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32]/70">
+                      External Application
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-heading text-xl font-bold text-[#173D32]">
+                  {selectedApp.opportunity?.title || "Tracked Role"}
+                </h3>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#173D32]/70">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#173D32]">
+                    <Building2 className="size-3.5 text-[#4E8C2B]" />
+                    {selectedApp.opportunity?.employer || selectedApp.opportunity?.org || "Company"}
+                  </span>
+                  {selectedApp.opportunity?.location && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-3.5" />
+                      {selectedApp.opportunity.location}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedApp(null)}
+                className="size-8 rounded-full flex items-center justify-center text-[#173D32]/60 hover:bg-[#FAFAF5] cursor-pointer shrink-0"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Modal Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Stage Switcher */}
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#173D32]/65">
+                Update Stage
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {STAGE_OPTIONS.map((stage) => {
+                  const isCurrent = normalizeStatus(selectedApp.status as string) === stage.value;
+                  return (
+                    <button
+                      key={stage.value}
+                      type="button"
+                      disabled={updatingStatus || isCurrent}
+                      onClick={() => updateStatus(selectedApp.id, stage.value)}
+                      className={cn(
+                        "px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer disabled:cursor-default",
+                        isCurrent
+                          ? "bg-[#173D32] border-[#173D32] text-white"
+                          : "bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32] hover:bg-[#EAF3E2]"
+                      )}
+                    >
+                      {stage.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Notes & Follow-Up Form */}
+            <form onSubmit={handleSaveDetails} className="p-4 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-[#173D32]">Next Follow-Up Date</Label>
+                  <Input
+                    type="date"
+                    value={detailFollowUp}
+                    onChange={(e) => setDetailFollowUp(e.target.value)}
+                    className="bg-white border-[#DCEAD2] text-xs"
+                  />
+                </div>
+                <div className="flex items-end gap-2">
+                  {selectedApp.opportunity?.applicationUrl && (
+                    <a
+                      href={selectedApp.opportunity.applicationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-[#DCEAD2] bg-white hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32] transition-colors"
+                    >
+                      <ExternalLink className="size-3.5 text-[#4E8C2B]" />
+                      Open Job Post
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-[#173D32]">Application Notes</Label>
+                <Textarea
+                  rows={3}
+                  value={detailNote}
+                  onChange={(e) => setDetailNote(e.target.value)}
+                  placeholder="Recruiter name, interview rounds, OA deadline, or key takeaways..."
+                  className="bg-white border-[#DCEAD2] text-xs"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/student/interview-prep"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#DCEAD2] hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32]"
+                  >
+                    <MessageSquare className="size-3.5 text-[#4E8C2B]" />
+                    Interview Prep
+                  </Link>
+                  <Link
+                    href="/student/skill-gap"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#DCEAD2] hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32]"
+                  >
+                    <Target className="size-3.5 text-[#4E8C2B]" />
+                    Skill Gap &amp; ATS
+                  </Link>
+                </div>
+
+                <PillButton
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  disabled={savingDetails}
+                  icon={<Save className="size-3.5" />}
+                >
+                  {savingDetails ? "Saving..." : "Save Notes"}
+                </PillButton>
+              </div>
+            </form>
+
+            {/* Timeline History */}
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#173D32]/65">
+                Activity History
+              </div>
+              <div className="space-y-2">
+                {(selectedApp.history || []).map((ev, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-start justify-between gap-3 p-3 rounded-xl bg-[#FAFAF5] border border-[#DCEAD2] text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-[#173D32]">
+                        {getStatusBadgeConfig(normalizeStatus(String(ev.status))).label}
+                      </span>
+                      {ev.note && (
+                        <p className="text-[#173D32]/70 mt-0.5">{ev.note}</p>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-[#173D32]/55 shrink-0">
+                      {new Date(ev.timestamp).toLocaleDateString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer Withdraw */}
+            {normalizeStatus(selectedApp.status as string) !== "WITHDRAWN" &&
+              normalizeStatus(selectedApp.status as string) !== "REJECTED" && (
+                <div className="pt-3 border-t border-[#DCEAD2] flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setWithdrawModalApp(selectedApp)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#DCEAD2] bg-[#FAFAF5] hover:bg-[#EAF3E2] text-xs font-semibold text-[#173D32] cursor-pointer"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Withdraw Application
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* WITHDRAW CONFIRMATION MODAL */}
+      {withdrawModalApp && (
+        <div
+          className="fixed inset-0 z-[60] bg-[#173D32]/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setWithdrawModalApp(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white border border-[#DCEAD2] rounded-3xl shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-heading text-lg font-bold text-[#173D32]">
+              Withdraw Application
+            </h3>
+            <p className="text-xs text-[#173D32]/70">
+              Mark your application for{" "}
+              <strong>{withdrawModalApp.opportunity?.title}</strong> as withdrawn?
+              Your history will be preserved.
+            </p>
+            {withdrawError && (
+              <div className="p-3 rounded-xl bg-[#FAFAF5] border border-[#DCEAD2] text-xs text-[#173D32]">
+                {withdrawError}
+              </div>
+            )}
+            <form onSubmit={handleWithdraw} className="space-y-3">
+              <Textarea
+                rows={2}
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                placeholder="Optional reason (e.g. Accepted another offer)"
+                className="bg-[#FAFAF5] border-[#DCEAD2] text-xs"
+              />
+              <div className="flex justify-end gap-2">
+                <PillButton
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setWithdrawModalApp(null)}
+                >
+                  Cancel
+                </PillButton>
+                <PillButton
+                  type="submit"
+                  variant="primary"
                   size="sm"
                   disabled={withdrawLoading}
-                  className="flex items-center gap-1.5"
                 >
-                  {withdrawLoading ? (
-                    <RefreshCw className="size-3.5 animate-spin" />
-                  ) : (
-                    <RotateCcw className="size-3.5" />
-                  )}
-                  <span>{withdrawLoading ? "Withdrawing..." : "Confirm Withdrawal"}</span>
+                  {withdrawLoading ? "Withdrawing..." : "Confirm Withdraw"}
                 </PillButton>
               </div>
             </form>

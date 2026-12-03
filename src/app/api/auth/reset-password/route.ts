@@ -43,20 +43,40 @@ export async function POST(req: NextRequest) {
 
     const newHash = await hashPassword(password);
 
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: tokenRecord.userId },
-        data: { passwordHash: newHash },
-      }),
-      prisma.verificationToken.update({
-        where: { id: tokenRecord.id },
-        data: { used: true },
-      }),
-      // Invalidate existing sessions on password change
-      prisma.session.deleteMany({
-        where: { userId: tokenRecord.userId },
-      }),
-    ]);
+    await prisma.user.update({
+      where: { id: tokenRecord.userId },
+      data: { passwordHash: newHash },
+    });
+
+    await prisma.verificationToken.update({
+      where: { id: tokenRecord.id },
+      data: { used: true },
+    });
+
+    // Invalidate existing sessions on password change
+    await prisma.session.deleteMany({
+      where: { userId: tokenRecord.userId },
+    });
+
+    // Keep local db.json user/session fallback in sync if present
+    try {
+      const { readDb, writeDb } = await import("@/lib/db");
+      const db = readDb();
+      let changed = false;
+      const fileUser = (db.users || []).find((u) => u.id === tokenRecord.userId);
+      if (fileUser) {
+        fileUser.passwordHash = newHash;
+        changed = true;
+      }
+      if (Array.isArray(db.sessions)) {
+        const before = db.sessions.length;
+        db.sessions = db.sessions.filter((s) => s.userId !== tokenRecord.userId);
+        if (db.sessions.length !== before) changed = true;
+      }
+      if (changed) writeDb(db);
+    } catch {
+      // Ignore on read-only deployment filesystems
+    }
 
     return NextResponse.json({
       success: true,

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { readDb, writeDb, type User } from "@/lib/db";
 import { hashPassword } from "@/lib/auth-utils";
 import { createSession, type Role } from "@/lib/session";
+import { getAppBaseUrl, isEmailServiceConfigured, sendAuthEmail } from "@/lib/email/mailer";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -184,12 +185,51 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Auto-login newly registered user
+    const verifyPath = `/verify-email?token=${verificationToken}`;
+    const verifyUrl = `${getAppBaseUrl(req)}${verifyPath}`;
+
+    await sendAuthEmail({
+      to: newUser.email,
+      subject: "Verify your CareerLaunch email",
+      text: `Welcome to CareerLaunch, ${newUser.name}!\n\nVerify your email address by clicking the link below (valid for 24 hours):\n${verifyUrl}`,
+      html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+        <h2 style="color:#023047;margin-bottom:12px;">Welcome to CareerLaunch, ${newUser.name}!</h2>
+        <p style="color:#334155;font-size:14px;line-height:1.6;">Please verify your email address to activate your account. This link expires in 24 hours.</p>
+        <p style="margin:24px 0;"><a href="${verifyUrl}" style="background:#FB8500;color:#023047;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700;display:inline-block;">Verify Email</a></p>
+        <p style="color:#64748b;font-size:12px;">If you did not create this account, you can safely ignore this email.</p>
+      </div>`,
+    });
+
+    const emailConfigured = isEmailServiceConfigured();
+
+    // When email verification is active (production/Resend configured), require verification before login
+    if (emailConfigured) {
+      return NextResponse.json(
+        {
+          success: true,
+          requiresEmailVerification: true,
+          message: "Account created! Check your inbox to verify your email before signing in.",
+          user: {
+            id: newUser.id,
+            name: newUser.name,
+            email: newUser.email,
+            role: newUser.role,
+            status: newUser.status,
+            onboardingCompleted: false,
+          },
+          redirectTo: "/login?verify=sent",
+        },
+        { status: 201 }
+      );
+    }
+
+    // Local dev without email service: auto-login for convenience
     const session = await createSession(newUser.id, role as Role);
 
     return NextResponse.json(
       {
         success: true,
+        requiresEmailVerification: false,
         message: "Account created successfully.",
         user: {
           id: newUser.id,
@@ -204,7 +244,7 @@ export async function POST(req: NextRequest) {
           role: session.role,
           expiresAt: session.expiresAt,
         },
-        verificationToken,
+        verificationLink: verifyPath,
         redirectTo: "/onboarding",
       },
       { status: 201 }

@@ -751,6 +751,21 @@ export class MatchingService {
       );
     }
 
+    // Curate to high-signal matches (avoid dumping 100+ unrelated eligible postings)
+    const curated = eligible.filter((r) => {
+      const tier = r.aiAnalysis?.bagabilityTier;
+      const hasSkillMatch = (r.skillAnalysis?.matchedRequiredSkills?.length || 0) > 0;
+      const hasRoleMatch = (r.breakdown?.roleInterestScore || 0) >= 15;
+      return (
+        tier === "READY_TO_BAG" ||
+        tier === "STRONG_CONTENDER" ||
+        (r.overallScore >= 55 && (hasSkillMatch || hasRoleMatch))
+      );
+    });
+    if (curated.length > 0) {
+      eligible = curated;
+    }
+
     // AI Bagability & Match Summary
     let readyToBagCount = 0;
     let strongContenderCount = 0;

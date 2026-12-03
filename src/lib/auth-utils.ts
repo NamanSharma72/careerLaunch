@@ -46,11 +46,11 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
   ];
 
   const colors = [
-    "#D62839", // Danger (Red)
-    "#FB8500", // Orange
-    "#FFB703", // Amber
-    "#219EBC", // Teal
-    "#2FA36B", // Success (Green)
+    "#C81E32", // Very Weak (Muted Crimson)
+    "#B45309", // Weak (Warm Ochre)
+    "#7BB652", // Fair (Soft Sage)
+    "#4E8C2B", // Strong (Botanical Green)
+    "#173D32", // Excellent (Deep Forest Pine)
   ];
 
   return {

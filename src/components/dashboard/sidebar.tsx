@@ -32,6 +32,7 @@ import {
   Sparkles,
   Layers,
   Target,
+  MessageSquare,
 } from "lucide-react";
 import { navConfig, type Role } from "./nav-config";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Sparkles,
   Layers,
   Target,
+  MessageSquare,
 };
 
 export interface SidebarProps {
@@ -124,59 +126,63 @@ export function Sidebar({ role, className }: SidebarProps) {
   return (
     <div
       className={cn(
-        "relative h-screen shrink-0 transition-[width] duration-200 ease-in-out z-40",
-        isExpanded ? "w-64" : "w-16",
+        "relative h-screen shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40",
+        isExpanded ? "w-[260px]" : "w-16",
         className
       )}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       <aside
-        className="flex flex-col justify-between h-screen w-full bg-navy border-r border-sky/15 text-sky-50 select-none overflow-hidden"
+        className="flex flex-col justify-between h-screen w-full bg-white border-r border-[#DCEAD2] text-[#173D32] shadow-[4px_0_24px_rgba(23,61,50,0.03)] select-none overflow-hidden"
         aria-label="Sidebar navigation"
       >
         {/* Top Header */}
         <div className="flex flex-col">
-          <div
-            className={cn(
-              "flex items-center h-16 border-b border-sky/15",
-              isCollapsed ? "justify-center px-2" : "justify-between px-3.5"
-            )}
-          >
+          <div className="flex items-center justify-between h-16 px-3.5 border-b border-[#DCEAD2]">
             <Link
               href={`/${role}/dashboard`}
-              className="flex items-center gap-2.5 overflow-hidden group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+              className="flex items-center gap-2.5 group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-full shrink-0"
             >
-              <div className="flex items-center justify-center size-9 rounded-lg bg-primary text-primary-foreground shrink-0 font-bold shadow-sm">
-                <Compass className="size-5 text-primary-foreground transition-transform duration-200 group-hover:rotate-45" />
+              <div className="flex items-center justify-center size-9 rounded-full bg-[#173D32] text-[#A3D977] shrink-0 font-bold shadow-xs">
+                <Compass className="size-4.5 transition-transform duration-300 group-hover:rotate-45" />
               </div>
-              {!isCollapsed && (
-                <div className="flex flex-col min-w-0">
-                  <span className="font-heading font-bold text-base tracking-tight text-sky-50 whitespace-nowrap">
-                    Career<span className="text-amber">Launch</span>
-                  </span>
-                  <span className="text-[10px] uppercase font-medium tracking-wider text-sky/70 -mt-1">
-                    {role} portal
-                  </span>
-                </div>
-              )}
+              <div
+                className={cn(
+                  "flex flex-col pr-1 transition-all duration-200 ease-out",
+                  isExpanded
+                    ? "opacity-100 translate-x-0"
+                    : "opacity-0 -translate-x-2 pointer-events-none"
+                )}
+              >
+                <span className="font-heading font-bold text-base tracking-tight text-[#173D32] whitespace-nowrap leading-tight">
+                  Career<span className="text-[#4E8C2B]">Launch</span>
+                </span>
+                <span className="text-[10px] uppercase font-semibold tracking-wider text-[#173D32]/55 -mt-0.5 whitespace-nowrap">
+                  {role} portal
+                </span>
+              </div>
             </Link>
 
-            {!isCollapsed && (
-              <button
-                type="button"
-                onClick={togglePinSidebar}
-                title={isPinned ? "Auto-collapse on mouse leave" : "Pin sidebar open"}
-                aria-label={isPinned ? "Unpin sidebar" : "Pin sidebar open"}
-                className="flex items-center justify-center size-7 rounded-md text-sky/75 hover:text-sky-50 hover:bg-sky/10 transition-colors cursor-pointer shrink-0"
-              >
-                {isPinned ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={togglePinSidebar}
+              title={isPinned ? "Auto-collapse on mouse leave" : "Pin sidebar open"}
+              aria-label={isPinned ? "Unpin sidebar" : "Pin sidebar open"}
+              tabIndex={isExpanded ? 0 : -1}
+              className={cn(
+                "flex items-center justify-center size-7 rounded-full border border-[#DCEAD2] bg-[#FAFAF5] text-[#173D32]/70 hover:text-[#173D32] hover:bg-[#EAF3E2] hover:border-[#A3D977] transition-all duration-200 cursor-pointer shrink-0",
+                isExpanded
+                  ? "opacity-100 scale-100"
+                  : "opacity-0 scale-90 pointer-events-none"
+              )}
+            >
+              {isPinned ? <ChevronLeft className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+            </button>
           </div>
 
           {/* Navigation list */}
-          <nav className="p-2 space-y-1 overflow-y-auto max-h-[calc(100vh-8rem)]">
+          <nav className="p-2.5 space-y-1 overflow-y-auto overflow-x-hidden max-h-[calc(100vh-8rem)]">
             {navItems.map((item) => {
               const IconComponent = iconMap[item.icon] || LayoutDashboard;
               const isActive =
@@ -189,22 +195,30 @@ export function Sidebar({ role, className }: SidebarProps) {
                   href={item.href}
                   title={isCollapsed ? item.label : undefined}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer",
+                    "group flex items-center gap-3 px-[12px] py-2.5 text-sm font-medium transition-colors duration-150 cursor-pointer rounded-xl",
                     isActive
-                      ? "bg-sky/15 text-sky-50 font-semibold rounded-lg border-l-2 border-amber"
-                      : "text-sky/75 hover:text-sky-50 hover:bg-sky/[0.08] rounded-lg",
-                    isCollapsed && "justify-center px-0"
+                      ? "bg-[#EAF3E2] text-[#173D32] border border-[#C8DDB8] font-semibold shadow-2xs"
+                      : "text-[#173D32]/70 hover:text-[#173D32] hover:bg-[#FAFAF5] border border-transparent"
                   )}
                 >
                   <IconComponent
                     className={cn(
-                      "size-5 shrink-0 transition-colors",
-                      isActive ? "text-amber" : "text-sky/70 group-hover:text-sky-50"
+                      "size-[18px] shrink-0 transition-colors",
+                      isActive
+                        ? "text-[#4E8C2B]"
+                        : "text-[#173D32]/55 group-hover:text-[#4E8C2B]"
                     )}
                   />
-                  {!isCollapsed && (
-                    <span className="truncate whitespace-nowrap">{item.label}</span>
-                  )}
+                  <span
+                    className={cn(
+                      "whitespace-nowrap transition-all duration-200 ease-out",
+                      isExpanded
+                        ? "opacity-100 translate-x-0"
+                        : "opacity-0 -translate-x-1.5 pointer-events-none"
+                    )}
+                  >
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}
@@ -212,7 +226,7 @@ export function Sidebar({ role, className }: SidebarProps) {
         </div>
 
         {/* Bottom section with Sign Out */}
-        <div className="p-2 border-t border-sky/15 bg-navy-950/60">
+        <div className="p-2.5 border-t border-[#DCEAD2] bg-[#FAFAF5]/80">
           <button
             type="button"
             onClick={async () => {
@@ -225,13 +239,19 @@ export function Sidebar({ role, className }: SidebarProps) {
               window.location.href = "/login";
             }}
             title={isCollapsed ? "Sign Out" : undefined}
-            className={cn(
-              "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-sky/75 hover:text-danger-foreground hover:bg-danger/85 rounded-lg transition-colors cursor-pointer",
-              isCollapsed && "justify-center px-0"
-            )}
+            className="w-full flex items-center gap-3 px-[12px] py-2.5 text-sm font-medium text-[#173D32]/70 hover:text-[#173D32] hover:bg-[#EAF3E2] border border-transparent hover:border-[#C8DDB8] rounded-xl transition-colors cursor-pointer"
           >
-            <LogOut className="size-5 shrink-0" />
-            {!isCollapsed && <span className="truncate whitespace-nowrap">Sign Out</span>}
+            <LogOut className="size-[18px] shrink-0" />
+            <span
+              className={cn(
+                "whitespace-nowrap transition-all duration-200 ease-out",
+                isExpanded
+                  ? "opacity-100 translate-x-0"
+                  : "opacity-0 -translate-x-1.5 pointer-events-none"
+              )}
+            >
+              Sign Out
+            </span>
           </button>
         </div>
       </aside>
