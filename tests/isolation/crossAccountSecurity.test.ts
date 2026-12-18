@@ -862,7 +862,7 @@ describe("Phase 1C: Cross-Account Security & Isolation Test Suite", () => {
     assert.strictEqual(meA.user.id, "usr_sec_a");
 
     // Logout
-    const logoutRes = await postLogout();
+    const logoutRes = await postLogout(req("http://localhost/api/auth/logout", "sess_sec_a", { method: "POST" }));
     assert.strictEqual(logoutRes.status, 200);
     assert.ok(
       logoutRes.headers.get("Clear-Site-Data")?.includes("cache"),

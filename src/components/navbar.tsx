@@ -84,7 +84,7 @@ export function Navbar({ initialAuth }: NavbarProps) {
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 pt-4 pointer-events-none">
-      <header data-theme="light" className="max-w-7xl mx-auto pointer-events-auto bg-white/90 backdrop-blur-xl border border-[#DCEAD2] rounded-full px-4 py-2.5 shadow-lg shadow-[#173D32]/5 transition-all duration-300 text-[#173D32]">
+      <header data-theme="light" className="max-w-7xl mx-auto pointer-events-auto bg-white/92 backdrop-blur-xl border border-[#E2E4DC] rounded-full px-4 py-2.5 shadow-lg shadow-[#173D32]/6 transition-all duration-300 text-[#173D32]">
         <div className="flex items-center justify-between gap-4">
           {/* Logo + Name */}
           <Link
@@ -130,7 +130,7 @@ export function Navbar({ initialAuth }: NavbarProps) {
           <div className="flex items-center gap-2.5 shrink-0">
             {authLoading ? (
               <div className="flex items-center gap-2">
-                <div className="h-8 w-24 rounded-full bg-slate-200/70 animate-pulse" />
+                <div className="h-8 w-24 rounded-full bg-[#E5E7DF] animate-pulse" />
               </div>
             ) : isLoggedIn ? (
               <div className="flex items-center gap-2 shrink-0">
@@ -142,14 +142,14 @@ export function Navbar({ initialAuth }: NavbarProps) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="hidden sm:inline-flex items-center whitespace-nowrap shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:text-danger hover:border-danger/40 hover:bg-danger/10 transition-colors cursor-pointer"
+                  className="hidden sm:inline-flex items-center whitespace-nowrap shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-[#E2E4DC] text-[#173D32] hover:text-danger hover:border-danger/40 hover:bg-danger/10 transition-colors cursor-pointer"
                 >
                   Sign Out
                 </button>
               </div>
             ) : (
               <>
-                <Link href="/login" className="hidden sm:inline-flex whitespace-nowrap shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+                <Link href="/login" className="hidden sm:inline-flex whitespace-nowrap shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full text-[#173D32]/80 hover:text-[#173D32] hover:bg-[#F7F7F3] transition-colors">
                   Sign In
                 </Link>
                 <Link href="/register" className="hidden sm:inline-flex shrink-0">
@@ -164,7 +164,7 @@ export function Navbar({ initialAuth }: NavbarProps) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden flex items-center justify-center size-9 rounded-full text-sky-50/85 hover:text-sky-50 hover:bg-sky/10 transition-colors"
+              className="lg:hidden flex items-center justify-center size-9 rounded-full text-[#173D32] hover:bg-[#EAF3E2] transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             >
               {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -174,7 +174,7 @@ export function Navbar({ initialAuth }: NavbarProps) {
 
         {/* Mobile Dropdown */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-3 pt-3 border-t border-sky/20 pb-2 px-2 space-y-1">
+          <div className="lg:hidden mt-3 pt-3 border-t border-[#E2E4DC] pb-2 px-2 space-y-1">
             {navLinks.map((link) => {
               const isActive =
                 link.href === "/"
@@ -191,12 +191,12 @@ export function Navbar({ initialAuth }: NavbarProps) {
                   className={cn(
                     "flex items-center justify-between text-sm px-4 py-2 rounded-xl transition-colors",
                     isActive
-                      ? "bg-nav-active text-nav-active-foreground font-semibold"
-                      : "text-sky-50/85 hover:text-sky-50 hover:bg-sky/10"
+                      ? "bg-[#EAF3E2] text-[#173D32] border border-[#C8DDB8] font-semibold"
+                      : "text-[#173D32]/80 hover:text-[#173D32] hover:bg-[#F7F7F3]"
                   )}
                 >
                   <span>{link.label}</span>
-                  {isActive && <span className="size-1.5 rounded-full bg-navy" />}
+                  {isActive && <span className="size-1.5 rounded-full bg-[#173D32]" />}
                 </Link>
               );
             })}
@@ -223,7 +223,7 @@ export function Navbar({ initialAuth }: NavbarProps) {
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2 text-sm text-sky-50 hover:underline"
+                  className="w-full text-center py-2 text-sm font-semibold text-[#173D32] hover:bg-[#F7F7F3] rounded-full transition-colors"
                 >
                   Sign In
                 </Link>

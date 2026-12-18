@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse, type NextRequest } from "next/server";
 import { destroySession, shouldUseSecureCookie, SESSION_COOKIE_NAME } from "@/lib/session";
 
-export async function POST(req?: NextRequest) {
+export async function POST(req: NextRequest) {
   await destroySession();
   const response = NextResponse.json(
     {

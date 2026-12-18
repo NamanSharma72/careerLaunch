@@ -268,16 +268,16 @@ export default function StudentDashboardPage() {
   if (loading) {
     return (
       <div className="space-y-8 animate-pulse">
-        <div className="h-12 w-80 bg-slate-200/80 rounded-xl" />
-        <div className="h-28 bg-slate-100 border border-border rounded-3xl" />
+        <div className="h-12 w-80 bg-[#E6E8E0] rounded-xl" />
+        <div className="h-28 bg-[#EFEFE9] border border-[#E2E4DC] rounded-3xl" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-32 bg-slate-100 border border-border rounded-2xl" />
+            <div key={i} className="h-32 bg-[#EFEFE9] border border-[#E2E4DC] rounded-2xl" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 h-72 bg-slate-100 border border-border rounded-3xl" />
-          <div className="h-72 bg-slate-100 border border-border rounded-3xl" />
+          <div className="lg:col-span-2 h-72 bg-[#EFEFE9] border border-[#E2E4DC] rounded-3xl" />
+          <div className="h-72 bg-[#EFEFE9] border border-[#E2E4DC] rounded-3xl" />
         </div>
       </div>
     );
@@ -290,10 +290,10 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-7 pb-10">
       {/* Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#DCEAD2]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E2E4DC]">
         <div className="space-y-1.5">
           {profileSummary.subtitle && (
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#4E8C2B]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#3B7324]">
               {profileSummary.subtitle}
             </div>
           )}
@@ -326,12 +326,12 @@ export default function StudentDashboardPage() {
       {/* Real Metric Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Profile Skills Card */}
-        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-[#E2E4DC] hover:border-[#173D32]/30 transition-all shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
               Profile Skills
             </span>
-            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#3B7324] flex items-center justify-center">
               <Award className="size-4" />
             </div>
           </div>
@@ -345,45 +345,45 @@ export default function StudentDashboardPage() {
                 : "Add skills in your profile"}
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/profile" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
+              <Link href="/student/profile" className="text-[#173D32] hover:text-[#3B7324] font-semibold hover:underline">
                 Manage skills &rarr;
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Recommended Matches Card */}
-        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
+        {/* Recommended Matches Card (Deep Pine Highlight) */}
+        <div className="p-5 rounded-2xl bg-[#173D32] text-[#FAFAF5] border border-[#256150] hover:border-[#A3D977]/60 transition-all shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A3D977]">
               Eligible Matches
             </span>
-            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-white/10 border border-white/15 text-[#A3D977] flex items-center justify-center">
               <Sparkles className="size-4" />
             </div>
           </div>
           <div className="mt-4 space-y-1">
-            <div className="font-heading text-2xl font-bold text-[#173D32]">
+            <div className="font-heading text-2xl font-bold text-white">
               {metrics.recommendedCount}
             </div>
-            <p className="text-[11px] text-[#173D32]/65">
+            <p className="text-[11px] text-[#EAF3E2]/70">
               Ranked by skills &amp; cohort fit
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/recommended" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
+              <Link href="/student/recommended" className="text-[#A3D977] hover:text-white font-semibold hover:underline">
                 View recommendations &rarr;
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Applications Card */}
-        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
+        {/* Applications Card (Mineral Ochre Punctuation) */}
+        <div className="p-5 rounded-2xl bg-white border border-[#E2E4DC] hover:border-[#C88A2B]/60 transition-all shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
               Tracked Applications
             </span>
-            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#FBF5E6] border border-[#EDD8A8] text-[#C88A2B] flex items-center justify-center">
               <Send className="size-4" />
             </div>
           </div>
@@ -398,7 +398,7 @@ export default function StudentDashboardPage() {
               {metrics.interviewingCount} interviewing · {metrics.offerCount} offers
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/applications" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
+              <Link href="/student/applications" className="text-[#173D32] hover:text-[#C88A2B] font-semibold hover:underline">
                 Open tracker &rarr;
               </Link>
             </div>
@@ -406,12 +406,12 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* Saved Opportunities Card */}
-        <div className="p-5 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-white border border-[#E2E4DC] hover:border-[#173D32]/30 transition-all shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173D32]/60">
               Saved Opportunities
             </span>
-            <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#4E8C2B] flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#F7F7F3] border border-[#E2E4DC] text-[#173D32] flex items-center justify-center">
               <BookMarked className="size-4" />
             </div>
           </div>
@@ -423,7 +423,7 @@ export default function StudentDashboardPage() {
               Bookmarked roles to review
             </p>
             <div className="text-xs pt-0.5">
-              <Link href="/student/saved" className="text-[#173D32] hover:text-[#4E8C2B] font-semibold hover:underline">
+              <Link href="/student/saved" className="text-[#173D32] hover:text-[#3B7324] font-semibold hover:underline">
                 View saved &rarr;
               </Link>
             </div>
@@ -464,7 +464,7 @@ export default function StudentDashboardPage() {
             <Link
               key={tool.title}
               href={tool.href}
-              className="group p-4 rounded-2xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all shadow-xs flex items-start gap-3"
+              className="group p-4 rounded-2xl bg-white border border-[#E2E4DC] hover:border-[#173D32]/35 transition-all shadow-xs flex items-start gap-3"
             >
               <div className="size-9 rounded-xl bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] group-hover:bg-[#173D32] group-hover:text-[#A3D977] group-hover:border-[#173D32] transition-colors flex items-center justify-center shrink-0">
                 <Icon className="size-4" />

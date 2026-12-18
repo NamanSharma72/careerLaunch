@@ -5,23 +5,28 @@
 /* -------------------------------------------------------------------------- */
 
 :root {
-  /* Core Palette: Botanical Pine & Sage (#173D32, #A3D977, #FAFAF5, #FFFFFF, #EAF3E2) */
-  --sky: #A3D977;    /* pistachio sage accent */
+  /* Core Palette: Botanical Pine, Warm Stone Paper & Mineral Ochre */
+  --sky: #A3D977;    /* pistachio highlight */
   --teal: #1F5A4A;   /* medium forest green */
   --navy: #173D32;   /* deep forest pine */
-  --amber: #A3D977;  /* pistachio lime highlight */
+  --amber: #A3D977;  /* electric pistachio */
   --orange: #173D32; /* deep forest primary */
 
   /* Derived Supporting Shades */
-  --navy-950: #0F2A22;
+  --navy-950: #071A14;   /* obsidian pine canvas */
   --navy-800: #1D4D3F;
   --navy-700: #256150;
-  --sky-50: #FAFAF5;     /* warm alabaster canvas */
-  --sky-100: #EAF3E2;    /* soft mint-sage tint */
-  --sky-200: #D3E4C5;    /* subtle sage border */
-  --teal-600: #1F5A4A;   /* accessible forest green for text/links */
-  --orange-600: #0F2A22; /* pressed state */
-  --amber-300: #B8E692;  /* hover accent */
+  --sky-50: #F7F7F3;     /* unified warm stone paper */
+  --sky-100: #EAF3E2;    /* active sage pill tint */
+  --sky-200: #E2E4DC;    /* subtle warm stone hairline */
+  --teal-600: #1F5A4A;
+  --orange-600: #071A14;
+  --amber-300: #B8E692;
+
+  /* Mineral Ochre Secondary Accent (contender / review / in-progress states) */
+  --ochre: #C88A2B;
+  --ochre-tint: #FBF5E6;
+  --ochre-border: #EDD8A8;
 
   /* Chart Palette */
   --chart-1: #173D32;
@@ -84,20 +89,20 @@
 }
 
 [data-theme="light"] {
-  /* Light Theme Mappings (#FAFAF5 canvas, #FFFFFF cards, #EAF3E2 tints, #173D32 forest ink) */
-  --background: #FAFAF5;
-  --background-end: #FAFAF5;
+  /* Light Theme Mappings (#F7F7F3 warm stone canvas, #FFFFFF surfaces, #E2E4DC hairlines, #173D32 forest ink) */
+  --background: #F7F7F3;
+  --background-end: #F7F7F3;
   --foreground: #173D32;
   --muted: rgba(23, 61, 50, 0.68);
   --muted-foreground: rgba(23, 61, 50, 0.68);
-  --border: #DCEAD2;
+  --border: #E2E4DC;
   --card: #FFFFFF;
   --card-foreground: #173D32;
 
   /* Primary Action Button on Light: #173D32 Deep Pine fill, #FFFFFF crisp text */
   --primary: #173D32;
   --primary-hover: #215445;
-  --primary-active: #0F2A22;
+  --primary-active: #071A14;
   --primary-foreground: #FFFFFF;
 
   /* Secondary Button on Light: #EAF3E2 soft sage pill */
@@ -109,7 +114,7 @@
   --accent: #A3D977;
   --accent-hover: #B8E692;
   --accent-foreground: #173D32;
-  --accent-text: #1F5A4A;
+  --accent-text: #3B7324;
 
   /* Links */
   --link: #1F5A4A;
@@ -121,7 +126,7 @@
   /* Semantic Status Colors */
   --success: #1F6F4A;
   --success-foreground: #FFFFFF;
-  --warning: #B45309;
+  --warning: #C88A2B;
   --warning-foreground: #FFFFFF;
   --danger: #C81E32;
   --danger-foreground: #FFFFFF;
@@ -130,11 +135,11 @@
 
   --destructive: #C81E32;
   --destructive-foreground: #FFFFFF;
-  --input: #DCEAD2;
+  --input: #E2E4DC;
   --ring: #A3D977;
 
-  --glow-teal: rgba(163, 217, 119, 0.25);
-  --glow-orange: rgba(234, 243, 226, 0.5);
+  --glow-teal: rgba(163, 217, 119, 0.22);
+  --glow-orange: rgba(200, 138, 43, 0.16);
 }
 
 @theme inline {
@@ -155,6 +160,9 @@
   --color-teal-600: var(--teal-600);
   --color-orange-600: var(--orange-600);
   --color-amber-300: var(--amber-300);
+  --color-ochre: var(--ochre);
+  --color-ochre-tint: var(--ochre-tint);
+  --color-ochre-border: var(--ochre-border);
 
   /* Semantic Status Colors */
   --color-success: var(--success);
@@ -278,40 +286,6 @@ body {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Custom Scrollbars                                                          */
-/* -------------------------------------------------------------------------- */
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--navy-950);
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(142, 202, 230, 0.25);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(142, 202, 230, 0.45);
-}
-
-[data-theme="light"] ::-webkit-scrollbar-track {
-  background: var(--sky-50);
-}
-
-[data-theme="light"] ::-webkit-scrollbar-thumb {
-  background: rgba(2, 48, 71, 0.2);
-}
-
-[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(2, 48, 71, 0.35);
-}
-
-/* -------------------------------------------------------------------------- */
 /* Glass Card Utility                                                         */
 /* -------------------------------------------------------------------------- */
 
@@ -319,13 +293,13 @@ body {
   background: rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(142, 202, 230, 0.18);
+  border: 1px solid rgba(234, 243, 226, 0.16);
   border-radius: 20px;
 }
 
 [data-theme="light"] .glass-card {
   background: #FFFFFF;
-  border: 1px solid #DCEAD2;
+  border: 1px solid #E2E4DC;
 }
 
 /* Harmonize dashboard & utility surfaces with Botanical Pine & Sage palette */
@@ -385,6 +359,50 @@ body {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.bg-botanical-grid {
+  background-image:
+    linear-gradient(to right, rgba(23, 61, 50, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 61, 50, 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.bg-pine-grid {
+  background-image:
+    linear-gradient(to right, rgba(163, 217, 119, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(163, 217, 119, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.animate-shimmer-sweep {
+  animation: shimmerSweep 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

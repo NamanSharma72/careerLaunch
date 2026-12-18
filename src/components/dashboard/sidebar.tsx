@@ -154,12 +154,12 @@ export function Sidebar({ role, className }: SidebarProps) {
       onMouseLeave={() => setIsHovered(false)}
     >
       <aside
-        className="flex flex-col justify-between h-screen w-full bg-white border-r border-[#DCEAD2] text-[#173D32] shadow-[4px_0_24px_rgba(23,61,50,0.03)] select-none overflow-hidden"
+        className="flex flex-col justify-between h-screen w-full bg-white border-r border-[#E2E4DC] text-[#173D32] shadow-[4px_0_24px_rgba(23,61,50,0.03)] select-none overflow-hidden"
         aria-label="Sidebar navigation"
       >
         {/* Top Header */}
         <div className="flex flex-col">
-          <div className="flex items-center justify-between h-16 px-3.5 border-b border-[#DCEAD2]">
+          <div className="flex items-center justify-between h-16 px-3.5 border-b border-[#E2E4DC]">
             <Link
               href={`/${role}/dashboard`}
               className="flex items-center gap-2.5 group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-full shrink-0"
@@ -191,7 +191,7 @@ export function Sidebar({ role, className }: SidebarProps) {
               aria-label={isPinned ? "Unpin sidebar" : "Pin sidebar open"}
               tabIndex={isExpanded ? 0 : -1}
               className={cn(
-                "flex items-center justify-center size-7 rounded-full border border-[#DCEAD2] bg-[#FAFAF5] text-[#173D32]/70 hover:text-[#173D32] hover:bg-[#EAF3E2] hover:border-[#A3D977] transition-all duration-200 cursor-pointer shrink-0",
+                "flex items-center justify-center size-7 rounded-full border border-[#E2E4DC] bg-[#F7F7F3] text-[#173D32]/70 hover:text-[#173D32] hover:bg-[#EAF3E2] hover:border-[#A3D977] transition-all duration-200 cursor-pointer shrink-0",
                 isExpanded
                   ? "opacity-100 scale-100"
                   : "opacity-0 scale-90 pointer-events-none"
@@ -224,7 +224,7 @@ export function Sidebar({ role, className }: SidebarProps) {
                     "group flex items-center gap-3 px-[12px] py-2.5 text-sm font-medium transition-colors duration-150 cursor-pointer rounded-xl",
                     isActive
                       ? "bg-[#EAF3E2] text-[#173D32] border border-[#C8DDB8] font-semibold shadow-2xs"
-                      : "text-[#173D32]/70 hover:text-[#173D32] hover:bg-[#FAFAF5] border border-transparent"
+                      : "text-[#173D32]/70 hover:text-[#173D32] hover:bg-[#F7F7F3] border border-transparent"
                   )}
                 >
                   <IconComponent
@@ -252,7 +252,7 @@ export function Sidebar({ role, className }: SidebarProps) {
         </div>
 
         {/* Bottom section with Sign Out */}
-        <div className="p-2.5 border-t border-[#DCEAD2] bg-[#FAFAF5]/80">
+        <div className="p-2.5 border-t border-[#E2E4DC] bg-[#F7F7F3]/80">
           <button
             type="button"
             onClick={async () => {

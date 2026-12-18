@@ -39,7 +39,7 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
   return (
     <div
       className={cn(
-        "bg-white border border-[#DCEAD2] rounded-3xl p-6 sm:p-8 md:p-10 max-w-lg mx-auto shadow-[0_14px_40px_-14px_rgba(23,61,50,0.10)]",
+        "bg-white border border-[#E2E4DC] rounded-3xl p-6 sm:p-8 md:p-10 max-w-lg mx-auto shadow-[0_14px_40px_-14px_rgba(7,26,20,0.12)]",
         className
       )}
     >
@@ -66,7 +66,7 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
             placeholder="John Doe"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="h-11 bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
+            className="h-11 bg-[#F7F7F3] border-[#E2E4DC] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
           />
         </div>
 
@@ -82,7 +82,7 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
             placeholder="john@university.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-11 bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
+            className="h-11 bg-[#F7F7F3] border-[#E2E4DC] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
           />
         </div>
 
@@ -97,7 +97,7 @@ export function SignupTeaserForm({ className }: SignupTeaserFormProps) {
             placeholder="+1 (555) 000-0000"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-11 bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
+            className="h-11 bg-[#F7F7F3] border-[#E2E4DC] text-[#173D32] placeholder:text-[#173D32]/45 focus-visible:border-[#173D32] focus-visible:ring-[#A3D977]/50 rounded-xl px-4 text-sm"
           />
         </div>
 

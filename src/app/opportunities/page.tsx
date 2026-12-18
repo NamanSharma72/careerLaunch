@@ -48,7 +48,7 @@ import { cn } from "@/lib/utils";
 
 // --- 4 Consolidated Student Dimensions ---
 
-export const JOB_DOMAINS = [
+const JOB_DOMAINS = [
   { id: "All", label: "All Job Domains", shortLabel: "All Domains", icon: Globe },
   { id: "software", label: "Software Engineering", shortLabel: "Software", icon: Code2 },
   { id: "data_ai_ml", label: "Data Science, AI & ML", shortLabel: "Data & AI", icon: Cpu },
@@ -59,7 +59,7 @@ export const JOB_DOMAINS = [
   { id: "business", label: "Business & Analytics", shortLabel: "Business", icon: TrendingUp },
 ];
 
-export const POSITION_TYPES = [
+const POSITION_TYPES = [
   { value: "All", label: "All Position Types" },
   { value: "internship", label: "Internship (Summer / Winter / Semester)" },
   { value: "full_time", label: "Full-Time (Fresher / New Grad Job)" },
@@ -67,7 +67,7 @@ export const POSITION_TYPES = [
   { value: "contract", label: "Part-Time / Contract" },
 ];
 
-export const GRADUATION_YEARS = [
+const GRADUATION_YEARS = [
   { value: "All", label: "All Graduating Years" },
   { value: "2024", label: "Class of 2024" },
   { value: "2025", label: "Class of 2025" },
@@ -76,7 +76,7 @@ export const GRADUATION_YEARS = [
   { value: "2028", label: "Class of 2028+" },
 ];
 
-export const DEGREE_LEVELS = [
+const DEGREE_LEVELS = [
   { value: "All", label: "All Degree Levels" },
   { value: "bachelors", label: "Bachelors (B.Tech / B.E / B.Sc / BCA)" },
   { value: "masters", label: "Masters (M.Tech / M.S / M.Sc / MCA)" },

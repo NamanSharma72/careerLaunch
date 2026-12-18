@@ -8,7 +8,7 @@ import {
 } from "@/lib/services/student/extendedProfileService";
 import { personalizedJsonResponse } from "@/lib/api/response";
 
-export const SKILL_CATEGORIES = [
+const SKILL_CATEGORIES = [
   { id: "programming_languages", label: "Programming Languages" },
   { id: "frontend", label: "Frontend" },
   { id: "backend", label: "Backend" },

@@ -443,7 +443,7 @@ export default function RecommendedOpportunitiesPage() {
                   className={cn(
                     "px-2.5 py-0.5 rounded-full text-xs font-semibold border",
                     targetRolesInferred
-                      ? "bg-[#FAFAF5] border-[#DCEAD2] text-[#173D32]/85"
+                      ? "bg-[#F7F7F3] border-[#E2E4DC] text-[#173D32]/85"
                       : "bg-[#EAF3E2] border-[#C8DDB8] text-[#173D32]"
                   )}
                 >
@@ -456,21 +456,21 @@ export default function RecommendedOpportunitiesPage() {
               </span>
             )}
             {targetRolesInferred && targetRoles.length > 0 && (
-              <span className="text-[11px] text-[#4E8C2B] font-medium">
+              <span className="text-[11px] text-[#3B7324] font-medium">
                 (Auto-detected from your skills &amp; projects)
               </span>
             )}
             <button
               type="button"
               onClick={() => (editingRoles ? setEditingRoles(false) : openRoleEditor())}
-              className="px-2.5 py-0.5 rounded-full border border-[#DCEAD2] bg-white hover:bg-[#EAF3E2] text-[11px] font-semibold text-[#173D32] transition-colors"
+              className="px-2.5 py-0.5 rounded-full border border-[#E2E4DC] bg-white hover:bg-[#EAF3E2] text-[11px] font-semibold text-[#173D32] transition-colors"
             >
               {editingRoles ? "Close" : targetRoles.length > 0 ? "Edit Roles" : "+ Set Target Roles"}
             </button>
           </div>
 
           {editingRoles && (
-            <div className="p-4 rounded-2xl bg-[#FAFAF5] border border-[#DCEAD2] space-y-3">
+            <div className="p-4 rounded-2xl bg-[#F7F7F3] border border-[#E2E4DC] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-[#173D32]">
@@ -550,20 +550,20 @@ export default function RecommendedOpportunitiesPage() {
 
       {/* Match Tier Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Ready to Bag */}
+        {/* Ready to Bag (Pine + Pistachio) */}
         <button
           type="button"
           onClick={() => setSelectedBagFilter("READY_TO_BAG")}
           className={cn(
             "text-left p-5 rounded-2xl border transition-all duration-150 cursor-pointer shadow-xs",
             selectedBagFilter === "READY_TO_BAG"
-              ? "bg-[#EAF3E2]/70 border-[#4E8C2B] ring-2 ring-[#A3D977]/35"
-              : "bg-white hover:border-[#A3D977] border-[#DCEAD2]"
+              ? "bg-[#EAF3E2]/70 border-[#3B7324] ring-2 ring-[#A3D977]/35"
+              : "bg-white hover:border-[#3B7324]/50 border-[#E2E4DC]"
           )}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#173D32]/65 uppercase tracking-wider flex items-center gap-1.5">
-              <Trophy className="size-4 text-[#4E8C2B]" />
+              <Trophy className="size-4 text-[#3B7324]" />
               Ready to Bag
             </span>
             <span className="px-2 py-0.5 rounded-full bg-[#173D32] text-[#A3D977] text-[10px] font-bold">
@@ -578,23 +578,23 @@ export default function RecommendedOpportunitiesPage() {
           </div>
         </button>
 
-        {/* Strong Contender */}
+        {/* Strong Contender (Mineral Ochre Punctuation) */}
         <button
           type="button"
           onClick={() => setSelectedBagFilter("STRONG_CONTENDER")}
           className={cn(
             "text-left p-5 rounded-2xl border transition-all duration-150 cursor-pointer shadow-xs",
             selectedBagFilter === "STRONG_CONTENDER"
-              ? "bg-[#EAF3E2]/70 border-[#4E8C2B] ring-2 ring-[#A3D977]/35"
-              : "bg-white hover:border-[#A3D977] border-[#DCEAD2]"
+              ? "bg-[#FBF5E6] border-[#C88A2B] ring-2 ring-[#C88A2B]/25"
+              : "bg-white hover:border-[#C88A2B]/60 border-[#E2E4DC]"
           )}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#173D32]/65 uppercase tracking-wider flex items-center gap-1.5">
-              <Zap className="size-4 text-[#4E8C2B]" />
+              <Zap className="size-4 text-[#C88A2B]" />
               Strong Contenders
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] text-[10px] font-semibold">
+            <span className="px-2 py-0.5 rounded-full bg-[#FBF5E6] border border-[#EDD8A8] text-[#8A5A10] text-[10px] font-bold">
               Near Ready
             </span>
           </div>
@@ -606,23 +606,23 @@ export default function RecommendedOpportunitiesPage() {
           </div>
         </button>
 
-        {/* Curated Shortlist */}
+        {/* Curated Shortlist (Clean Neutral Stone) */}
         <button
           type="button"
           onClick={() => setSelectedBagFilter("ALL")}
           className={cn(
             "text-left p-5 rounded-2xl border transition-all duration-150 cursor-pointer shadow-xs",
             selectedBagFilter === "ALL"
-              ? "bg-[#EAF3E2]/70 border-[#4E8C2B] ring-2 ring-[#A3D977]/35"
-              : "bg-white hover:border-[#A3D977] border-[#DCEAD2]"
+              ? "bg-[#F7F7F3] border-[#173D32]/45 ring-2 ring-[#173D32]/15"
+              : "bg-white hover:border-[#173D32]/30 border-[#E2E4DC]"
           )}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#173D32]/65 uppercase tracking-wider flex items-center gap-1.5">
-              <TrendingUp className="size-4 text-[#4E8C2B]" />
+              <TrendingUp className="size-4 text-[#173D32]" />
               Curated Shortlist
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32]/70 text-[10px] font-semibold">
+            <span className="px-2 py-0.5 rounded-full bg-[#F7F7F3] border border-[#E2E4DC] text-[#173D32]/75 text-[10px] font-semibold">
               Top Matches
             </span>
           </div>
@@ -639,10 +639,10 @@ export default function RecommendedOpportunitiesPage() {
       {!loading &&
         diagnostics &&
         (diagnostics.missingFields.length > 0 || items.length === 0) && (
-          <div className="p-4 rounded-2xl bg-[#FFFDF4] border border-[#E5DEC0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[#FBF5E6] border border-[#EDD8A8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <p className="text-xs font-bold text-[#173D32] flex items-center gap-1.5">
-                <TrendingUp className="size-3.5 text-[#4E8C2B]" />
+                <TrendingUp className="size-3.5 text-[#C88A2B]" />
                 {items.length === 0
                   ? "No eligible opportunities matched your current profile constraints"
                   : "Boost recommendation accuracy by completing missing profile fields"}
@@ -681,7 +681,7 @@ export default function RecommendedOpportunitiesPage() {
           </div>
         )}
 
-      <div className="p-3.5 rounded-2xl bg-white border border-[#DCEAD2] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <div className="p-3.5 rounded-2xl bg-white border border-[#E2E4DC] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[#173D32]/45" />
@@ -689,7 +689,7 @@ export default function RecommendedOpportunitiesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by role, company, or skill..."
-              className="pl-9 h-9 bg-[#FAFAF5] border-[#DCEAD2] text-xs"
+              className="pl-9 h-9 bg-[#F7F7F3] border-[#E2E4DC] text-xs"
             />
           </div>
 
@@ -715,7 +715,7 @@ export default function RecommendedOpportunitiesPage() {
                     "px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors",
                     active
                       ? "bg-[#173D32] text-[#A3D977] border-[#173D32]"
-                      : "bg-[#FAFAF5] text-[#173D32]/75 border-[#DCEAD2] hover:bg-[#EAF3E2]"
+                      : "bg-[#F7F7F3] text-[#173D32]/75 border-[#E2E4DC] hover:bg-[#EAF3E2]"
                   )}
                 >
                   {mode.label}
@@ -727,10 +727,10 @@ export default function RecommendedOpportunitiesPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-            <SelectTrigger className="w-44 h-9 rounded-full border-[#DCEAD2] bg-[#FAFAF5] text-xs font-semibold text-[#173D32]">
+            <SelectTrigger className="w-44 h-9 rounded-full border-[#E2E4DC] bg-[#F7F7F3] text-xs font-semibold text-[#173D32]">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent position="popper" side="bottom" sideOffset={6} className="rounded-2xl border-[#DCEAD2] bg-white shadow-lg">
+            <SelectContent position="popper" side="bottom" sideOffset={6} className="rounded-2xl border-[#E2E4DC] bg-white shadow-lg">
               <SelectItem value="bagability">Best Match</SelectItem>
               <SelectItem value="score">Overall Score</SelectItem>
               <SelectItem value="deadline">Earliest Deadline</SelectItem>
@@ -809,7 +809,7 @@ export default function RecommendedOpportunitiesPage() {
               return (
                 <div
                   key={item.opportunityId}
-                  className="p-5 sm:p-6 rounded-3xl bg-white border border-[#DCEAD2] hover:border-[#A3D977] transition-all flex flex-col gap-4 shadow-xs"
+                  className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E2E4DC] hover:border-[#173D32]/35 transition-all flex flex-col gap-4 shadow-xs"
                 >
                   {/* Header: Tier Pill + Meta + Title */}
                   <div className="space-y-2.5">
@@ -820,20 +820,20 @@ export default function RecommendedOpportunitiesPage() {
                           Ready to Bag
                         </span>
                       ) : isStrongContender ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EAF3E2] border border-[#C8DDB8] text-[#173D32] text-[11px] font-bold">
-                          <Zap className="size-3 text-[#4E8C2B]" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FBF5E6] border border-[#EDD8A8] text-[#8A5A10] text-[11px] font-bold">
+                          <Zap className="size-3 text-[#C88A2B]" />
                           Strong Contender
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[#173D32]/75 text-[11px] font-semibold">
-                          <TrendingUp className="size-3 text-[#4E8C2B]" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F7F7F3] border border-[#E2E4DC] text-[#173D32]/75 text-[11px] font-semibold">
+                          <TrendingUp className="size-3 text-[#3B7324]" />
                           Eligible Match
                         </span>
                       )}
 
                       <div className="flex items-center gap-1.5">
                         {item.workplaceType && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-[10px] font-semibold uppercase tracking-wider text-[#173D32]/75">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F7F7F3] border border-[#E2E4DC] text-[10px] font-semibold uppercase tracking-wider text-[#173D32]/75">
                             {item.workplaceType}
                           </span>
                         )}

@@ -30,7 +30,7 @@ export function Topbar({ title, role, className }: TopbarProps) {
     <header
       data-theme="light"
       className={cn(
-        "h-16 shrink-0 flex items-center justify-between px-6 bg-white/85 backdrop-blur-xl border-b border-[#DCEAD2] text-[#173D32] sticky top-0 z-20",
+        "h-16 shrink-0 flex items-center justify-between px-6 bg-white/88 backdrop-blur-xl border-b border-[#E2E4DC] text-[#173D32] sticky top-0 z-20",
         className
       )}
     >
@@ -49,7 +49,7 @@ export function Topbar({ title, role, className }: TopbarProps) {
           <input
             type="text"
             placeholder="Search..."
-            className="w-full h-9 pl-9 pr-3.5 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] text-xs text-[#173D32] placeholder:text-[#173D32]/45 focus:outline-hidden focus:bg-white focus:border-[#A3D977] focus:ring-2 focus:ring-[#A3D977]/35 transition-all"
+            className="w-full h-9 pl-9 pr-3.5 rounded-full bg-[#F7F7F3] border border-[#E2E4DC] text-xs text-[#173D32] placeholder:text-[#173D32]/45 focus:outline-hidden focus:bg-white focus:border-[#173D32]/40 focus:ring-2 focus:ring-[#A3D977]/30 transition-all"
           />
         </div>
 
@@ -61,7 +61,7 @@ export function Topbar({ title, role, className }: TopbarProps) {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#FAFAF5] border border-[#DCEAD2] hover:border-[#A3D977] hover:bg-[#EAF3E2]/70 transition-all cursor-pointer outline-hidden"
+              className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#F7F7F3] border border-[#E2E4DC] hover:border-[#A3D977] hover:bg-[#EAF3E2]/70 transition-all cursor-pointer outline-hidden"
             >
               <div className="size-7 rounded-full bg-[#173D32] text-[#A3D977] flex items-center justify-center font-bold text-xs shadow-2xs">
                 {role.slice(0, 2).toUpperCase()}
@@ -74,19 +74,19 @@ export function Topbar({ title, role, className }: TopbarProps) {
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="w-48 bg-white border border-[#DCEAD2] text-[#173D32] p-1.5 shadow-xl shadow-[#173D32]/10 rounded-2xl"
+            className="w-48 bg-white border border-[#E2E4DC] text-[#173D32] p-1.5 shadow-xl shadow-[#173D32]/10 rounded-2xl"
             data-theme="light"
           >
             <DropdownMenuLabel className="text-[11px] text-[#173D32]/60 px-2.5 py-1.5 uppercase tracking-wider font-semibold">
               My Account
             </DropdownMenuLabel>
-            <DropdownMenuSeparator className="bg-[#DCEAD2] my-1" />
+            <DropdownMenuSeparator className="bg-[#E2E4DC] my-1" />
             <DropdownMenuItem asChild>
               <Link
                 href={`/${role}/profile`}
                 className="flex items-center gap-2 px-2.5 py-1.5 text-sm rounded-xl text-[#173D32] hover:bg-[#EAF3E2] focus:bg-[#EAF3E2] cursor-pointer transition-colors"
               >
-                <User className="size-4 text-[#4E8C2B]" />
+                <User className="size-4 text-[#3B7324]" />
                 Profile
               </Link>
             </DropdownMenuItem>
@@ -95,11 +95,11 @@ export function Topbar({ title, role, className }: TopbarProps) {
                 href={`/${role}/settings`}
                 className="flex items-center gap-2 px-2.5 py-1.5 text-sm rounded-xl text-[#173D32] hover:bg-[#EAF3E2] focus:bg-[#EAF3E2] cursor-pointer transition-colors"
               >
-                <Settings className="size-4 text-[#4E8C2B]" />
+                <Settings className="size-4 text-[#3B7324]" />
                 Settings
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuSeparator className="bg-[#DCEAD2] my-1" />
+            <DropdownMenuSeparator className="bg-[#E2E4DC] my-1" />
             <DropdownMenuItem
               onClick={async () => {
                 clearClientCache();
