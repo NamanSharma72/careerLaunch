@@ -11,6 +11,7 @@
  */
 
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -64,16 +65,25 @@ const ALLOWED_TRANSITIONS: Record<ApplicationLifecycleStatus, ApplicationLifecyc
 };
 
 let appsDbCache: { data: any; mtimeMs: number } | null = null;
+const TMP_APPS_DB_PATH = path.join(os.tmpdir(), "careerlaunch-db.json");
 
 function readDbStore(): any {
   try {
     const dbPath = path.resolve(process.cwd(), "src/data/db.json");
-    if (fs.existsSync(dbPath)) {
-      const mtimeMs = fs.statSync(dbPath).mtimeMs;
+    let activePath = dbPath;
+    if (fs.existsSync(TMP_APPS_DB_PATH)) {
+      if (!fs.existsSync(dbPath)) {
+        activePath = TMP_APPS_DB_PATH;
+      } else if (fs.statSync(TMP_APPS_DB_PATH).mtimeMs >= fs.statSync(dbPath).mtimeMs) {
+        activePath = TMP_APPS_DB_PATH;
+      }
+    }
+    if (fs.existsSync(activePath)) {
+      const mtimeMs = fs.statSync(activePath).mtimeMs;
       if (appsDbCache && appsDbCache.mtimeMs === mtimeMs) {
         return appsDbCache.data;
       }
-      const data = JSON.parse(fs.readFileSync(dbPath, "utf-8"));
+      const data = JSON.parse(fs.readFileSync(activePath, "utf-8"));
       appsDbCache = { data, mtimeMs };
       return data;
     }
@@ -84,11 +94,18 @@ function readDbStore(): any {
 }
 
 function writeDbStore(data: any): void {
+  const content = JSON.stringify(data, null, 2);
   try {
     const dbPath = path.resolve(process.cwd(), "src/data/db.json");
-    fs.writeFileSync(dbPath, JSON.stringify(data, null, 2), "utf-8");
-  } catch (err) {
-    console.error("[applicationTrackingService] Failed writing db.json", err);
+    fs.writeFileSync(dbPath, content, "utf-8");
+    appsDbCache = { data, mtimeMs: fs.statSync(dbPath).mtimeMs };
+  } catch {
+    try {
+      fs.writeFileSync(TMP_APPS_DB_PATH, content, "utf-8");
+      appsDbCache = { data, mtimeMs: fs.statSync(TMP_APPS_DB_PATH).mtimeMs };
+    } catch (err) {
+      console.error("[applicationTrackingService] Failed writing fallback db store", err);
+    }
   }
 }
 
@@ -129,8 +146,29 @@ export class ApplicationTrackingService {
     db.applications = db.applications || [];
     db.opportunities = db.opportunities || [];
 
-    // Find opportunity
-    const opportunity = db.opportunities.find((o: any) => o.id === opportunityId);
+    // Find opportunity (local store first, then live Prisma database for newer ingested opportunities)
+    let opportunity = db.opportunities.find((o: any) => o.id === opportunityId);
+    if (!opportunity && !this.customDbStore) {
+      try {
+        const { prisma } = await import("@/lib/prisma");
+        const pgOpp = await prisma.opportunity.findUnique({ where: { id: opportunityId } });
+        if (pgOpp) {
+          opportunity = {
+            id: pgOpp.id,
+            title: pgOpp.title,
+            employer: pgOpp.organizationName,
+            location: [pgOpp.locationCity, pgOpp.locationState, pgOpp.locationCountry].filter(Boolean).join(", ") || "Remote",
+            workplaceType: pgOpp.workMode || null,
+            status: String(pgOpp.lifecycleStatus || "active").toUpperCase() === "ACTIVE" ? "ACTIVE" : String(pgOpp.lifecycleStatus || "ACTIVE").toUpperCase(),
+            applicationUrl: pgOpp.applicationUrl || pgOpp.sourceUrl || "",
+            deadline: pgOpp.applicationDeadline ? pgOpp.applicationDeadline.toISOString() : null,
+            applicantCount: 0,
+          };
+        }
+      } catch {
+        // Fall through to 404 check below
+      }
+    }
     if (!opportunity) {
       throw new Error("Opportunity not found.");
     }

@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import bcrypt from "bcryptjs";
 import {
@@ -563,10 +564,34 @@ export interface DatabaseSchema {
 
 const DB_DIR = path.join(process.cwd(), "src", "data");
 const DB_FILE = path.join(DB_DIR, "db.json");
+const TMP_DB_FILE = path.join(os.tmpdir(), "careerlaunch-db.json");
+
+function getActiveReadDbFile(): string {
+  if (fs.existsSync(TMP_DB_FILE)) {
+    try {
+      const tmpStat = fs.statSync(TMP_DB_FILE);
+      if (!fs.existsSync(DB_FILE)) return TMP_DB_FILE;
+      const baseStat = fs.statSync(DB_FILE);
+      if (tmpStat.mtimeMs >= baseStat.mtimeMs) {
+        return TMP_DB_FILE;
+      }
+    } catch {
+      return TMP_DB_FILE;
+    }
+  }
+  return DB_FILE;
+}
 
 function ensureDbFile(): void {
-  if (!fs.existsSync(DB_DIR)) {
-    fs.mkdirSync(DB_DIR, { recursive: true });
+  if (fs.existsSync(DB_FILE) || fs.existsSync(TMP_DB_FILE)) {
+    return;
+  }
+  try {
+    if (!fs.existsSync(DB_DIR)) {
+      fs.mkdirSync(DB_DIR, { recursive: true });
+    }
+  } catch {
+    // Fallback below will write to TMP_DB_FILE on read-only FS
   }
 
   if (!fs.existsSync(DB_FILE)) {
@@ -823,7 +848,21 @@ function ensureDbFile(): void {
       auditLogs: defaultAuditLogs,
     };
 
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialDb, null, 2), "utf-8");
+    const targetPath = (() => {
+      try {
+        fs.writeFileSync(DB_FILE, JSON.stringify(initialDb, null, 2), "utf-8");
+        return DB_FILE;
+      } catch {
+        fs.writeFileSync(TMP_DB_FILE, JSON.stringify(initialDb, null, 2), "utf-8");
+        return TMP_DB_FILE;
+      }
+    })();
+    cachedDb = initialDb;
+    try {
+      cachedDbMtimeMs = fs.statSync(targetPath).mtimeMs;
+    } catch {
+      cachedDbMtimeMs = Date.now();
+    }
   }
 }
 
@@ -833,12 +872,13 @@ let cachedDbMtimeMs = 0;
 export function readDb(): DatabaseSchema {
   ensureDbFile();
   try {
-    const stat = fs.statSync(DB_FILE);
+    const activeFile = getActiveReadDbFile();
+    const stat = fs.statSync(activeFile);
     if (cachedDb && cachedDbMtimeMs === stat.mtimeMs) {
       return cachedDb;
     }
 
-    const data = fs.readFileSync(DB_FILE, "utf-8");
+    const data = fs.readFileSync(activeFile, "utf-8");
     const parsed = JSON.parse(data) as DatabaseSchema;
 
     if (!parsed.resumes) parsed.resumes = [];
@@ -880,7 +920,11 @@ export function readDb(): DatabaseSchema {
       needsWrite = true;
     }
     if (needsWrite) {
-      writeDb(parsed);
+      try {
+        writeDb(parsed);
+      } catch {
+        cachedDb = parsed;
+      }
     } else {
       cachedDb = parsed;
       cachedDbMtimeMs = stat.mtimeMs;
@@ -897,6 +941,7 @@ export function writeDb(data: DatabaseSchema): void {
   ensureDbFile();
   const content = JSON.stringify(data, null, 2);
   const tempFile = `${DB_FILE}.tmp`;
+  let writtenFile = DB_FILE;
   try {
     fs.writeFileSync(tempFile, content, "utf-8");
     try {
@@ -919,20 +964,35 @@ export function writeDb(data: DatabaseSchema): void {
         throw renameError;
       }
     }
-  } catch (error) {
+  } catch {
     try {
-      // Final fallback: direct synchronous write
+      // Fallback 1: direct synchronous write to DB_FILE
       fs.writeFileSync(DB_FILE, content, "utf-8");
-    } catch (fallbackError) {
-      console.error("Failed to write database file:", fallbackError);
-      throw fallbackError;
+    } catch (fallbackError: any) {
+      // Fallback 2: serverless / read-only filesystem (/tmp mirror + in-memory cache)
+      if (
+        fallbackError?.code === "EROFS" ||
+        fallbackError?.code === "EACCES" ||
+        fallbackError?.code === "EPERM" ||
+        Boolean(process.env.VERCEL)
+      ) {
+        try {
+          fs.writeFileSync(TMP_DB_FILE, content, "utf-8");
+          writtenFile = TMP_DB_FILE;
+        } catch (tmpError) {
+          console.warn("Failed to write fallback temp database file:", tmpError);
+        }
+      } else {
+        console.error("Failed to write database file:", fallbackError);
+        throw fallbackError;
+      }
     }
   }
   try {
     cachedDb = data;
-    cachedDbMtimeMs = fs.statSync(DB_FILE).mtimeMs;
+    cachedDbMtimeMs = fs.statSync(writtenFile).mtimeMs;
   } catch {
-    cachedDb = null;
-    cachedDbMtimeMs = 0;
+    cachedDb = data;
+    cachedDbMtimeMs = Date.now();
   }
 }
