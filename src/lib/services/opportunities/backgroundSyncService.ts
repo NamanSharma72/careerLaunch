@@ -9,14 +9,17 @@
  */
 
 import fs from "fs";
+import os from "os";
 import path from "path";
 import {
   ingestGreenhouseIndiaJobs,
   ingestAdzunaIndiaJobs,
-  saveOpportunities,
+  saveOpportunitiesAsync,
 } from "./ingestionEngine.ts";
+import { invalidateOpportunityCache } from "./opportunityQueryService.ts";
 
 const STATE_FILE = path.resolve(process.cwd(), "src/data/scheduler_state.json");
+const TMP_STATE_FILE = path.join(os.tmpdir(), "scheduler_state.json");
 const MS_IN_DAY = 24 * 60 * 60 * 1000;
 const MS_IN_WEEK = 7 * MS_IN_DAY;
 
@@ -31,9 +34,13 @@ interface SchedulerState {
 }
 
 function loadState(): SchedulerState {
-  if (fs.existsSync(STATE_FILE)) {
+  const activeFile =
+    fs.existsSync(TMP_STATE_FILE) && (!fs.existsSync(STATE_FILE) || fs.statSync(TMP_STATE_FILE).mtimeMs >= fs.statSync(STATE_FILE).mtimeMs)
+      ? TMP_STATE_FILE
+      : STATE_FILE;
+  if (fs.existsSync(activeFile)) {
     try {
-      const data = JSON.parse(fs.readFileSync(STATE_FILE, "utf-8"));
+      const data = JSON.parse(fs.readFileSync(activeFile, "utf-8"));
       return {
         lastGreenhouseRun: data.lastGreenhouseRun || null,
         lastAdzunaRun: data.lastAdzunaRun || null,
@@ -54,10 +61,15 @@ function loadState(): SchedulerState {
 }
 
 function saveState(state: SchedulerState): void {
+  const content = JSON.stringify(state, null, 2);
   try {
-    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), "utf-8");
-  } catch (err: any) {
-    console.error(`[BackgroundSync] Failed to persist state: ${err.message}`);
+    fs.writeFileSync(STATE_FILE, content, "utf-8");
+  } catch {
+    try {
+      fs.writeFileSync(TMP_STATE_FILE, content, "utf-8");
+    } catch (err: any) {
+      console.error(`[BackgroundSync] Failed to persist state: ${err.message}`);
+    }
   }
 }
 
@@ -93,7 +105,8 @@ export async function triggerBackgroundSyncIfNeeded(): Promise<void> {
       console.log(`[BackgroundSync] 🔄 Feed data is >24h old. Running automatic Greenhouse India sync...`);
       const ghJobs = await ingestGreenhouseIndiaJobs();
       if (ghJobs.length > 0) {
-        const result = saveOpportunities(ghJobs);
+        const result = await saveOpportunitiesAsync(ghJobs);
+        invalidateOpportunityCache();
         state.lastGreenhouseRun = new Date().toISOString();
         state.lastRunSummary = {
           totalOpportunities: result.total,
@@ -112,7 +125,8 @@ export async function triggerBackgroundSyncIfNeeded(): Promise<void> {
       console.log(`[BackgroundSync] 🔄 Weekly interval reached. Running automatic Adzuna India sync (spending 2 calls)...`);
       const adzunaJobs = await ingestAdzunaIndiaJobs();
       if (adzunaJobs.length > 0) {
-        const result = saveOpportunities(adzunaJobs);
+        const result = await saveOpportunitiesAsync(adzunaJobs);
+        invalidateOpportunityCache();
         state.lastAdzunaRun = new Date().toISOString();
         state.adzunaCallsUsedTotal += 2;
         state.lastRunSummary = {

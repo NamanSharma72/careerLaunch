@@ -11,6 +11,7 @@
  */
 
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { decodeHtmlEntities, normalizeDescription } from "../enrichment/normalizer.ts";
 import type { Opportunity } from "../../db.ts";
@@ -334,14 +335,20 @@ export function mergeOpportunities(
   };
 }
 
-export function saveOpportunities(incoming: Opportunity[]): { total: number; added: number; updated: number } {
+function writeOpportunitiesStoreSafely(incoming: Opportunity[]): { total: number; added: number; updated: number } {
   const dbPath = path.resolve(process.cwd(), "src/data/db.json");
+  const tmpDbPath = path.join(os.tmpdir(), "careerlaunch-db.json");
+  const readSourcePath =
+    fs.existsSync(tmpDbPath) && (!fs.existsSync(dbPath) || fs.statSync(tmpDbPath).mtimeMs >= fs.statSync(dbPath).mtimeMs)
+      ? tmpDbPath
+      : dbPath;
+
   let existingOpps: Opportunity[] = [];
   let db: any = {};
 
-  if (fs.existsSync(dbPath)) {
+  if (fs.existsSync(readSourcePath)) {
     try {
-      db = JSON.parse(fs.readFileSync(dbPath, "utf-8"));
+      db = JSON.parse(fs.readFileSync(readSourcePath, "utf-8"));
       existingOpps = Array.isArray(db.opportunities) ? db.opportunities : [];
     } catch {
       console.warn("Could not parse existing db.json, creating clean structure.");
@@ -350,21 +357,36 @@ export function saveOpportunities(incoming: Opportunity[]): { total: number; add
 
   const { merged, addedCount, updatedCount } = mergeOpportunities(existingOpps, incoming);
   db.opportunities = merged;
+  const serialized = JSON.stringify(db, null, 2);
 
-  const tempFile = `${dbPath}.tmp`;
-  fs.writeFileSync(tempFile, JSON.stringify(db, null, 2), "utf-8");
   try {
-    fs.renameSync(tempFile, dbPath);
-  } catch {
-    fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), "utf-8");
-    if (fs.existsSync(tempFile)) {
-      try {
-        fs.unlinkSync(tempFile);
-      } catch {
-        // ignore
+    const tempFile = `${dbPath}.tmp`;
+    fs.writeFileSync(tempFile, serialized, "utf-8");
+    try {
+      fs.renameSync(tempFile, dbPath);
+    } catch {
+      fs.writeFileSync(dbPath, serialized, "utf-8");
+      if (fs.existsSync(tempFile)) {
+        try {
+          fs.unlinkSync(tempFile);
+        } catch {
+          // ignore
+        }
       }
     }
+  } catch {
+    try {
+      fs.writeFileSync(tmpDbPath, serialized, "utf-8");
+    } catch (tmpErr: any) {
+      console.warn("[saveOpportunities] Temp fallback write skipped:", tmpErr?.message);
+    }
   }
+
+  return { total: merged.length, added: addedCount, updated: updatedCount };
+}
+
+export function saveOpportunities(incoming: Opportunity[]): { total: number; added: number; updated: number } {
+  const stats = writeOpportunitiesStoreSafely(incoming);
 
   // Also sync live to Supabase Cloud PostgreSQL so feed updates seamlessly
   if (process.env.DATABASE_URL) {
@@ -373,68 +395,86 @@ export function saveOpportunities(incoming: Opportunity[]): { total: number; add
     });
   }
 
-  return { total: merged.length, added: addedCount, updated: updatedCount };
+  return stats;
+}
+
+export async function saveOpportunitiesAsync(
+  incoming: Opportunity[]
+): Promise<{ total: number; added: number; updated: number }> {
+  const stats = writeOpportunitiesStoreSafely(incoming);
+
+  if (process.env.DATABASE_URL) {
+    await syncOpportunitiesToPrisma(incoming);
+  }
+
+  return stats;
 }
 
 export async function syncOpportunitiesToPrisma(incoming: Opportunity[]): Promise<void> {
   try {
     const { prisma } = await import("@/lib/prisma");
-    for (const opp of incoming) {
-      const isIntern = opp.category?.toLowerCase() === "internships";
-      const cat = isIntern ? "internships" : "jobs";
-      const sourceId = opp.id.startsWith("gh_")
-        ? "source_greenhouse_india"
-        : opp.id.startsWith("adzuna_")
-        ? "source_adzuna_india"
-        : "source_default";
+    const CHUNK_SIZE = 12;
+    for (let i = 0; i < incoming.length; i += CHUNK_SIZE) {
+      const chunk = incoming.slice(i, i + CHUNK_SIZE);
+      await Promise.allSettled(
+        chunk.map((opp) => {
+          const isIntern = opp.category?.toLowerCase() === "internships";
+          const cat = isIntern ? "internships" : "jobs";
+          const sourceId = opp.id.startsWith("gh_")
+            ? "source_greenhouse_india"
+            : opp.id.startsWith("adzuna_")
+            ? "source_adzuna_india"
+            : "source_default";
 
-      await (prisma.opportunity as any).upsert({
-        where: { id: opp.id },
-        update: {
-          title: opp.title,
-          category: cat,
-          organizationName: opp.org || "Company",
-          description: opp.description || "",
-          requiredSkills: opp.skills || [],
-          locationCountry: "India",
-          locationCity: opp.location || null,
-          workMode: opp.workMode || "unspecified",
-          sourceId,
-          sourceUrl: opp.sourceUrl || "https://careerlaunch.internal",
-          applicationUrl: opp.sourceUrl || null,
-          verificationStatus: "verified",
-          lifecycleStatus:
-            (opp.status as string) === "archived"
-              ? "removed"
-              : opp.status === "expired"
-              ? "expired"
-              : "active",
-          postedAt: opp.publicationDate ? new Date(opp.publicationDate) : new Date(),
-          applicationDeadline: opp.deadline ? new Date(opp.deadline) : null,
-          lastCheckedAt: new Date(),
-        },
-        create: {
-          id: opp.id,
-          title: opp.title,
-          category: cat,
-          organizationName: opp.org || "Company",
-          description: opp.description || "",
-          requiredSkills: opp.skills || [],
-          eligibility: opp.eligibility || {},
-          locationCountry: "India",
-          locationCity: opp.location || null,
-          workMode: opp.workMode || "unspecified",
-          sourceId,
-          sourceUrl: opp.sourceUrl || "https://careerlaunch.internal",
-          applicationUrl: opp.sourceUrl || null,
-          verificationStatus: "verified",
-          lifecycleStatus: "active",
-          firstSeenAt: new Date(),
-          postedAt: opp.publicationDate ? new Date(opp.publicationDate) : new Date(),
-          applicationDeadline: opp.deadline ? new Date(opp.deadline) : null,
-          lastCheckedAt: new Date(),
-        },
-      });
+          return (prisma.opportunity as any).upsert({
+            where: { id: opp.id },
+            update: {
+              title: opp.title,
+              category: cat,
+              organizationName: opp.org || "Company",
+              description: opp.description || "",
+              requiredSkills: opp.skills || [],
+              locationCountry: "India",
+              locationCity: opp.location || null,
+              workMode: opp.workMode || "unspecified",
+              sourceId,
+              sourceUrl: opp.sourceUrl || "https://careerlaunch.internal",
+              applicationUrl: opp.sourceUrl || null,
+              verificationStatus: "verified",
+              lifecycleStatus:
+                (opp.status as string) === "archived"
+                  ? "removed"
+                  : opp.status === "expired"
+                  ? "expired"
+                  : "active",
+              postedAt: opp.publicationDate ? new Date(opp.publicationDate) : new Date(),
+              applicationDeadline: opp.deadline ? new Date(opp.deadline) : null,
+              lastCheckedAt: new Date(),
+            },
+            create: {
+              id: opp.id,
+              title: opp.title,
+              category: cat,
+              organizationName: opp.org || "Company",
+              description: opp.description || "",
+              requiredSkills: opp.skills || [],
+              eligibility: opp.eligibility || {},
+              locationCountry: "India",
+              locationCity: opp.location || null,
+              workMode: opp.workMode || "unspecified",
+              sourceId,
+              sourceUrl: opp.sourceUrl || "https://careerlaunch.internal",
+              applicationUrl: opp.sourceUrl || null,
+              verificationStatus: "verified",
+              lifecycleStatus: "active",
+              firstSeenAt: new Date(),
+              postedAt: opp.publicationDate ? new Date(opp.publicationDate) : new Date(),
+              applicationDeadline: opp.deadline ? new Date(opp.deadline) : null,
+              lastCheckedAt: new Date(),
+            },
+          });
+        })
+      );
     }
   } catch (err: any) {
     console.warn("[syncOpportunitiesToPrisma] Sync error:", err?.message);

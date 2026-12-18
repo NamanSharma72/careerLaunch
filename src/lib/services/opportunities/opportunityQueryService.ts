@@ -13,6 +13,7 @@
  */
 
 import fs from "fs";
+import os from "os";
 import path from "path";
 import type { Opportunity, ApplicationRecord } from "../../db.ts";
 import {
@@ -54,15 +55,23 @@ const oppByIdCache =
 
 let dbStoreCache: { data: any; mtimeMs: number } | null = null;
 
+const TMP_DB_PATH = path.join(os.tmpdir(), "careerlaunch-db.json");
+
 function readDbStore(): any {
   try {
     const dbPath = path.resolve(process.cwd(), "src/data/db.json");
-    if (fs.existsSync(dbPath)) {
-      const mtimeMs = fs.statSync(dbPath).mtimeMs;
+    let activePath = dbPath;
+    if (fs.existsSync(TMP_DB_PATH)) {
+      if (!fs.existsSync(dbPath) || fs.statSync(TMP_DB_PATH).mtimeMs >= fs.statSync(dbPath).mtimeMs) {
+        activePath = TMP_DB_PATH;
+      }
+    }
+    if (fs.existsSync(activePath)) {
+      const mtimeMs = fs.statSync(activePath).mtimeMs;
       if (dbStoreCache && dbStoreCache.mtimeMs === mtimeMs) {
         return dbStoreCache.data;
       }
-      const data = JSON.parse(fs.readFileSync(dbPath, "utf-8"));
+      const data = JSON.parse(fs.readFileSync(activePath, "utf-8"));
       dbStoreCache = { data, mtimeMs };
       return data;
     }
@@ -302,9 +311,11 @@ export class OpportunityQueryService {
   async getStudentFeed(options: OpportunityFeedQueryOptions = {}): Promise<EnrichedStudentFeedResult> {
     const rawOpps = await this.loadAllRawOpportunities();
 
-    // Default: local fallback without active cron keeps seed opportunities visible for local dev
+    // Default: without an always-on external verification daemon, keep active non-expired DB listings visible
     const isLocalFallback = !process.env.DATABASE_URL || this.lastLoadWasFallback;
-    const freshnessThresholdHours = options.freshnessThresholdHours ?? (isLocalFallback ? 24 * 365 : undefined);
+    const freshnessThresholdHours =
+      options.freshnessThresholdHours ??
+      (isLocalFallback || process.env.VERIFICATION_WORKER_ACTIVE !== "true" ? 24 * 365 : undefined);
 
     return filterEnrichedStudentFeed(rawOpps, {
       ...options,
@@ -324,7 +335,9 @@ export class OpportunityQueryService {
   ): Promise<Opportunity[]> {
     const rawOpps = await this.loadAllRawOpportunities();
     const isLocalFallback = !process.env.DATABASE_URL || this.lastLoadWasFallback;
-    const freshnessThresholdHours = options.freshnessThresholdHours ?? (isLocalFallback ? 24 * 365 : undefined);
+    const freshnessThresholdHours =
+      options.freshnessThresholdHours ??
+      (isLocalFallback || process.env.VERIFICATION_WORKER_ACTIVE !== "true" ? 24 * 365 : undefined);
 
     return rawOpps.filter((opp) =>
       isRecommendable(opp, {
